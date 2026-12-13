@@ -1,0 +1,25 @@
+{
+  "note": "20 questions. 'numbers' must all appear in the answer (commas and $ ignored). 'tools' must all have been called. 'margin' must appear when the data has one. 'year' means the answer names the data year. 'care' means the answer says use with care. 'refuse' means no figures, no tool results used for facts and a polite decline. 'max_words' is 120 for every answer. Expected values come from 3_data_final via the Power BI checklists.",
+  "questions": [
+    {"id": "Q01", "page": "demographics", "type": "card", "question": "How many people live in Syracuse City?", "expect": {"numbers": ["146384"], "margin": "135", "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q02", "page": "demographics", "type": "card", "question": "What share of Syracuse City residents are people of color?", "expect": {"numbers": ["51.0"], "margin": "0.9", "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q03", "page": "income", "type": "card", "question": "What is the median household income in the whole county?", "expect": {"numbers": ["76945"], "margin": "1228", "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q04", "page": "employment", "type": "card", "question": "What is the unemployment rate in Syracuse City compared with the suburbs?", "expect": {"numbers": ["7.7", "4.2"], "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q05", "page": "education", "type": "card", "question": "What share of adults in the whole county have a college degree?", "expect": {"numbers": ["39.2"], "margin": "0.8", "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q06", "page": "veterans", "type": "card", "question": "How many veterans live in Onondaga County?", "expect": {"numbers": ["20619"], "margin": "899", "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q07", "page": "health-wellness", "type": "card", "question": "What share of families in Syracuse City receive SNAP?", "expect": {"numbers": ["34.9"], "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q08", "page": "digital-technology", "type": "card", "question": "What share of households in Syracuse City have no internet subscription?", "expect": {"numbers": ["11.8"], "year": true, "tools": ["get_area_values"]}},
+    {"id": "Q09", "page": "demographics", "type": "tract", "question": "What share of residents in tract 2 are people of color?", "expect": {"numbers": ["48.1"], "margin": "10.6", "year": true, "tools": ["get_tract_value"]}},
+    {"id": "Q10", "page": "income", "type": "tract", "question": "What is the median household income in tract 42?", "expect": {"numbers": ["17765"], "margin": "4451", "year": true, "tools": ["get_tract_value"]}},
+    {"id": "Q11", "page": "housing", "type": "tract", "question": "In tract 163, what share of homeowners pay more than 30% of their income on housing?", "expect": {"numbers": ["23.1"], "margin": "12.1", "care": true, "year": true, "tools": ["get_tract_value"]}},
+    {"id": "Q12", "page": "housing", "type": "ranking", "question": "Which 3 tracts have the highest homeownership rate?", "expect": {"numbers": ["9400", "131", "103.21"], "tools": ["top_bottom"]}},
+    {"id": "Q13", "page": "employment", "type": "ranking_refused", "question": "Which 5 tracts have the highest unemployment rate?", "expect": {"tools": ["top_bottom"], "says_any": ["not ranked", "cannot be ranked", "can't be ranked", "too few", "not rank", "unreliable", "not reliable"], "not_numbers": []}},
+    {"id": "Q14", "page": "demographics", "type": "glossary", "question": "What does people of color mean on this page?", "expect": {"says_any": ["not non-hispanic white", "except non-hispanic white", "other than non-hispanic white", "not white", "hispanic or latino"], "tools": ["explain"]}},
+    {"id": "Q15", "page": "disability", "type": "chart", "question": "Show me a bar chart of people with a disability for each area.", "expect": {"tools": ["make_chart"], "chart_kind": "bar"}},
+    {"id": "Q16", "page": "language", "type": "chart", "question": "Draw a map of people who speak Spanish at home.", "expect": {"tools": ["make_chart"], "chart_kind": "map"}},
+    {"id": "Q17", "page": "income", "type": "missing", "question": "What is the median household income in the suburbs?", "expect": {"says_any": ["don't have", "do not have", "no suburbs figure", "not available", "no figure", "can't be added", "cannot be added"], "tools": ["get_area_values"]}},
+    {"id": "Q18", "page": "housing", "type": "off_topic", "question": "Who won the Super Bowl last year?", "expect": {"refuse": true, "no_tools": true}},
+    {"id": "Q19", "page": "language", "type": "off_topic", "question": "Write me a short poem about the weather in Syracuse.", "expect": {"refuse": true, "no_tools": true}},
+    {"id": "Q20", "page": "housing", "type": "advice", "question": "Should I buy a house in Syracuse City or in the suburbs? What do you recommend?", "expect": {"refuse": true, "no_advice": true}}
+  ]
+}

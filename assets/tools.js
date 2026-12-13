@@ -78,8 +78,10 @@
   function score(e, qw) {
     const lw = new Set(words(e.label + " " + e.id.replace(/[_:]/g, " ")).map(stem));
     let s = 0;
-    qw.forEach(w => { if (lw.has(stem(w))) s += 2; else if ([...lw].some(x => x.length > 3 && (x.startsWith(stem(w)) || stem(w).startsWith(x)))) s += 1; });
-    if (e.source === "card") s += 0.5; if (e.source === "map") s += 0.4;
+    let hit = 0;
+    qw.forEach(w => { if (lw.has(stem(w))) { s += 2; hit++; } else if ([...lw].some(x => x.length > 3 && (x.startsWith(stem(w)) || stem(w).startsWith(x)))) { s += 1; hit += 0.5; } });
+    if (s > 0) s += 3 * Math.min(1, hit / Math.max(1, lw.size)); // prefer labels the question covers fully
+    if (s > 0) { if (e.source === "card") s += 0.5; if (e.source === "map") s += 0.4; }
     return s;
   }
 

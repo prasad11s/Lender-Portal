@@ -85,13 +85,15 @@ function setArea(a) {
   drawCards(); D.charts.forEach(drawChart); drawMap();
 }
 LP.setArea = setArea;
+function cardHtml(c, a) {
+  const v = c.values[a] || {}, d = v.d || "not available";
+  const tip = (c.tip || "") + (v.m ? " Margin of error: " + v.m + "." : "") + (c.year ? " " + c.year + "." : "");
+  return `<div class="card" tabindex="0" title="${esc(tip)}" aria-label="${esc(c.label + ": " + d + (v.m ? ", " + v.m : ""))}"><span class="tipnote" aria-hidden="true">&#9432;</span><div class="lab">${esc(c.label)}</div><div class="num${d.length > 10 ? " small" : ""}">${esc(d)}</div><div class="cap">${v.cap ? esc(v.cap) : ""}</div></div>`;
+}
 function drawCards() {
   const a = LP.state.area;
-  $("#kpis").innerHTML = D.cards.map(c => {
-    const v = c.values[a] || {}, d = v.d || "not available";
-    const tip = (c.tip || "") + (v.m ? " Margin of error: " + v.m + "." : "") + (c.year ? " " + c.year + "." : "");
-    return `<div class="card" tabindex="0" title="${esc(tip)}" aria-label="${esc(c.label + ": " + d + (v.m ? ", " + v.m : ""))}"><span class="tipnote" aria-hidden="true">&#9432;</span><div class="lab">${esc(c.label)}</div><div class="num${d.length > 10 ? " small" : ""}">${esc(d)}</div><div class="cap">${v.cap ? esc(v.cap) : ""}</div></div>`;
-  }).join("");
+  $("#kpis").innerHTML = D.cards.filter(c => !c.section).map(c => cardHtml(c, a)).join("");
+  $("#kpis2").innerHTML = D.cards.filter(c => c.section).map(c => cardHtml(c, a)).join("");
 }
 
 /* ---------- charts ---------- */
@@ -257,7 +259,9 @@ async function start() {
   document.title = D.title;
   buildPaths(geo);
   drawHeader();
-  $("#charts").innerHTML = D.charts.map(c => `<section id="chart-${c.id}"></section>`).join("");
+  $("#charts").innerHTML = D.charts.filter(c => !c.section).map(c => `<section id="chart-${c.id}"></section>`).join("");
+  const sec = D.cards.find(c => c.section) || D.charts.find(c => c.section);
+  if (sec) { $("#sec2").style.display = ""; $("#sec2title").textContent = sec.section; $("#charts2").innerHTML = D.charts.filter(c => c.section).map(c => `<section id="chart-${c.id}"></section>`).join(""); }
   D.charts.forEach(initSel);
   const sel = $("#msel");
   sel.innerHTML = D.measures.map(m => `<option value="${m.id}">${esc(m.label)}${m.optional ? " (optional)" : ""}</option>`).join("");
@@ -267,5 +271,11 @@ async function start() {
   if (!D.measures.length) $("#mapsec").style.display = "none";
   document.dispatchEvent(new Event("lp-ready"));
 }
-start().catch(e => { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:16px'>Sorry, this page could not load its data.</p>"); console.error(e); });
+start().catch(e => {
+  const local = location.protocol === "file:";
+  document.body.insertAdjacentHTML("afterbegin", local
+    ? "<p style='padding:16px;max-width:725px;margin:0 auto;font-size:14px'><b>This page needs a web server.</b><br>Open this page through a web server, e.g. run <code>python -m http.server</code> in the site folder and visit http://localhost:8000/" + (document.getElementById("page") ? document.getElementById("page").dataset.slug : "") + "/</p>"
+    : "<p style='padding:16px'>Sorry, this page could not load its data.</p>");
+  console.error(e);
+});
 })();

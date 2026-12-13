@@ -388,6 +388,13 @@ def main():
     tpl = (HERE / "template" / "page.template.html").read_text(encoding="utf8")
     for slug, folder, title, dom_label, docx in PAGES:
         cards, k = cards_for(folder)
+        charts = charts_for(folder)
+        if folder == "employment":  # cards 3 and 4 and the commute chart form the "Getting to work" block (build_guide.md)
+            for c in cards[2:]:
+                c["section"] = "Getting to work"
+            for ch in charts:
+                if ch["id"] == "commute":
+                    ch["section"] = "Getting to work"
         measures, tracts, order = tracts_and_measures(folder)
         md = str(k.get("map_default", "")).split(" ")[0]
         default = md if any(m["id"] == md for m in measures) else next((m["id"] for m in measures if not m["optional"]), measures[0]["id"])
@@ -398,7 +405,7 @@ def main():
         data = {
             "slug": slug, "domain": dom_label, "title": title, "year": kyear,
             "areas": {a: AREA_LABEL[a] for a in AREA_ORDER},
-            "cards": cards, "charts": charts_for(folder),
+            "cards": cards, "charts": charts,
             "measures": measures, "default": default, "tracts": tracts, "order": order,
             "notes": {kk: k[kk] for kk in ("note", "map_note") if kk in k},
             "footnotes": footnotes_for(folder),

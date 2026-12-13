@@ -1,0 +1,15 @@
+{
+  "name": "lender-center-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lender Center dashboard pages with a built-in assistant",
+  "scripts": {
+    "build": "python build_site.py",
+    "preview": "python -m http.server 8080",
+    "test": "node tests/run_playwright.js",
+    "golden": "node tests/run_golden.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

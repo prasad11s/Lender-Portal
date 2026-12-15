@@ -955,5 +955,115 @@
   "source": "https://www2.census.gov/programs-surveys/acs/tech_docs/subject_definitions/2025_ACSSubjectDefinitions.pdf (pp. 85 to 88); https://census.gov/topics/health/health-insurance/about/glossary.html",
   "source_year": "ACS 5-year 2024 (2020 to 2024)",
   "domain": "Health & Wellness"
+ },
+ {
+  "metric": "self_employed_share_pct",
+  "plain_name": "Self-employed workers (share)",
+  "one_line_meaning": "Out of every 100 workers 16 and over: how many own their business and work for themselves.",
+  "how_to_read": "Higher means more workers run their own business. Compare a tract with the county figure.",
+  "example": "In Onondaga County, 8.1 out of every 100 workers are self-employed.",
+  "caveat": "Small survey samples in many tracts; read tract values as a rough guide.",
+  "source": "ACS 5-year B24080",
+  "source_year": "2020 to 2024",
+  "domain": "Labor and Entrepreneurship"
+ },
+ {
+  "metric": "private_company_share_pct",
+  "plain_name": "Private company workers (share)",
+  "one_line_meaning": "Out of every 100 workers 16 and over: how many are employees of a private for-profit company.",
+  "how_to_read": "Higher means more workers employed by companies.",
+  "example": "In Onondaga County, 59.9 out of every 100 workers.",
+  "caveat": "Self-employed owners are counted separately.",
+  "source": "ACS 5-year B24080",
+  "source_year": "2020 to 2024",
+  "domain": "Labor and Entrepreneurship"
+ },
+ {
+  "metric": "nonprofit_share_pct",
+  "plain_name": "Nonprofit workers (share)",
+  "one_line_meaning": "Out of every 100 workers 16 and over: how many are employees of a private not-for-profit organization.",
+  "how_to_read": "Higher means more workers at hospitals, schools, charities and similar organizations.",
+  "example": "In Onondaga County, 13.5 out of every 100 workers.",
+  "caveat": "Counts where workers live.",
+  "source": "ACS 5-year B24080",
+  "source_year": "2020 to 2024",
+  "domain": "Labor and Entrepreneurship"
+ },
+ {
+  "metric": "government_share_pct",
+  "plain_name": "Government workers (share)",
+  "one_line_meaning": "Out of every 100 workers 16 and over: how many work for a local, state or federal government.",
+  "how_to_read": "Higher means more workers in government jobs.",
+  "example": "In Onondaga County, 18.4 out of every 100 workers.",
+  "caveat": "Includes public schools and public hospitals if run by government.",
+  "source": "ACS 5-year B24080",
+  "source_year": "2020 to 2024",
+  "domain": "Labor and Entrepreneurship"
+ },
+ {
+  "metric": "private_sector_share_pct",
+  "plain_name": "Private-sector workers (share)",
+  "one_line_meaning": "Out of every 100 workers 16 and over: how many are employees of a private company or a nonprofit.",
+  "how_to_read": "Higher means more workers in the private sector.",
+  "example": "In Onondaga County, 73.4 out of every 100 workers.",
+  "caveat": "Government and self-employed workers are not counted.",
+  "source": "ACS 5-year B24080",
+  "source_year": "2020 to 2024",
+  "domain": "Labor and Entrepreneurship"
+ },
+ {
+  "metric": "education_health_share_pct",
+  "plain_name": "Education, health care and social services workers (share)",
+  "one_line_meaning": "Out of every 100 workers 16 and over: how many work in schools, colleges, hospitals, clinics, child care and social services.",
+  "how_to_read": "The largest industry group in the county.",
+  "example": "In Onondaga County, 33.0 out of every 100 workers.",
+  "caveat": "Counts where workers live.",
+  "source": "ACS 5-year C24030",
+  "source_year": "2020 to 2024",
+  "domain": "Labor and Entrepreneurship"
+ },
+ {
+  "metric": "arts_share_pct",
+  "plain_name": "Arts and media workers (share)",
+  "one_line_meaning": "Out of every 100 employed residents 16 and over: how many work in arts, design, entertainment, sports and media jobs.",
+  "how_to_read": "Compare the county, Syracuse City and the suburbs with New York State and the U.S. figure.",
+  "example": "In Onondaga County, 2.0 out of every 100 employed residents; New York State 3.3; U.S. 2.1.",
+  "caveat": "Museums, theaters and arts groups are not counted; this is a count of people.",
+  "source": "ACS 5-year C24010",
+  "source_year": "2020 to 2024",
+  "domain": "Arts and Culture"
+ },
+ {
+  "metric": "arts_workers",
+  "plain_name": "Arts and media workers (number)",
+  "one_line_meaning": "The estimated number of employed residents 16 and over in these jobs.",
+  "how_to_read": "A count with a margin of error; small numbers are use with care.",
+  "example": "In Onondaga County, about 4,624 residents.",
+  "caveat": "Museums, theaters and arts groups are not counted; this is a count of people.",
+  "source": "ACS 5-year C24010",
+  "source_year": "2020 to 2024",
+  "domain": "Arts and Culture"
+ },
+ {
+  "metric": "legal_share_pct",
+  "plain_name": "Legal workers (share)",
+  "one_line_meaning": "Out of every 100 employed residents 16 and over: how many work in legal jobs such as lawyers, judges, paralegals and legal assistants.",
+  "how_to_read": "Compare the county, Syracuse City and the suburbs with New York State and the U.S. figure.",
+  "example": "In Onondaga County, 1.2 out of every 100 employed residents; New York State 1.9; U.S. 1.2.",
+  "caveat": "It does not show how many people can get legal help; see poverty on the Income page for need.",
+  "source": "ACS 5-year C24010",
+  "source_year": "2020 to 2024",
+  "domain": "Legal Services"
+ },
+ {
+  "metric": "legal_workers",
+  "plain_name": "Legal workers (number)",
+  "one_line_meaning": "The estimated number of employed residents 16 and over in these jobs.",
+  "how_to_read": "A count with a margin of error; small numbers are use with care.",
+  "example": "In Onondaga County, about 2,776 residents.",
+  "caveat": "It does not show how many people can get legal help; see poverty on the Income page for need.",
+  "source": "ACS 5-year C24010",
+  "source_year": "2020 to 2024",
+  "domain": "Legal Services"
  }
 ]

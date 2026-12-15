@@ -270,8 +270,8 @@ async function start() {
   sel.innerHTML = D.measures.map(m => `<option value="${m.id}">${esc(m.label)}${m.optional ? " (optional)" : ""}</option>`).join("");
   sel.value = LP.state.measure = D.default;
   $("#tlist").innerHTML = D.order.map(g => `<option value="${esc(D.tracts[g].n)}">`).join("");
-  drawFoot(); wireMap(); drawCards(); D.charts.forEach(drawChart); drawMap();
-  if (!D.measures.length) $("#mapsec").style.display = "none";
+  drawFoot(); wireMap(); drawCards(); D.charts.forEach(drawChart);
+  if (D.measures.length) drawMap(); else $("#mapsec").style.display = "none";  // small pages have no tract map
   document.dispatchEvent(new Event("lp-ready"));
 }
 start().catch(e => {

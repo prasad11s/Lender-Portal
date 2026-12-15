@@ -76,3 +76,21 @@ Each page is 725 px wide at its best, so the iframe is `width="100%"`; a height 
 ```html
 <iframe src="https://<site>/volunteerism/" width="100%" height="900" style="border:0" title="Volunteering" loading="lazy"></iframe>
 ```
+
+## Labor and Entrepreneurship
+
+```html
+<iframe src="https://<site>/labor-entrepreneurship/" width="100%" height="2600" style="border:0" title="Labor and Entrepreneurship dashboard" loading="lazy"></iframe>
+```
+
+## Arts and Culture
+
+```html
+<iframe src="https://<site>/arts-culture/" width="100%" height="1100" style="border:0" title="Arts and Culture dashboard" loading="lazy"></iframe>
+```
+
+## Legal Services
+
+```html
+<iframe src="https://<site>/legal-services/" width="100%" height="1100" style="border:0" title="Legal Services dashboard" loading="lazy"></iframe>
+```

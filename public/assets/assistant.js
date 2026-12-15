@@ -94,7 +94,7 @@ async function init() {
   const rk = D.measures.find(m => m.rankable), c1 = D.cards[0];
   const sugg = [
     `What does "${c1.label}" mean?`,
-    `Draw a map of ${D.measures.find(m => m.id === D.default).label}`,
+    D.measures.length ? `Draw a map of ${D.measures.find(m => m.id === D.default).label}` : `How does the county compare with New York State and the U.S. on "${c1.label}"?`,
     rk ? `Which 5 tracts are highest for ${rk.label}?` : `How do Syracuse City and the suburbs compare on ${c1.label}?`
   ];
   $("#assistant").innerHTML = `<div class="ask"><h2>Ask about this page</h2><div id="chartarea" class="chartarea" aria-live="polite"></div>` +

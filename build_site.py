@@ -29,6 +29,9 @@ PAGES = [
     ("digital-technology", "digital_technology", "Internet and computers in Onondaga County", "Digital Technology", "Digital Technology summary.docx"),
     ("language", "language", "Languages spoken in Onondaga County", "Language", "Language summary.docx"),
     ("veterans", "veterans", "Veterans in Onondaga County", "Veterans", "Veterans summary.docx"),
+    ("labor-entrepreneurship", "labor_entrepreneurship", "Work and business ownership in Onondaga County", "Labor and Entrepreneurship", "Labor and Entrepreneurship summary.docx"),
+    ("arts-culture", "arts_culture", "Arts and culture jobs in Onondaga County", "Arts and Culture", "Arts and Culture summary.docx"),
+    ("legal-services", "legal_services", "Legal jobs in Onondaga County", "Legal Services", "Legal Services summary.docx"),
 ]
 AREA_ORDER = ["Syracuse City", "Suburban", "County"]
 AREA_LABEL = {"Syracuse City": "Syracuse City", "Suburban": "Suburbs", "County": "Whole county"}
@@ -260,6 +263,27 @@ def charts_for(domain):
                   "axes": [{"key": "set", "options": [{"id": x["id"], "label": x["label"]} for x in views]}],
                   "views": [dict(x, sel={"set": x["id"]}) for x in views],
                   "note": "A veteran can be in more than one service period. Black (any ethnicity) may also be Hispanic, so race groups overlap and do not add to 100."})
+    elif domain == "labor_entrepreneurship":
+        lc = read(domain, "long_class")
+        v = stack_by_area(lc, label="Who people work for")
+        v["caption"] = gap_caption(lc, "share_pct", "Self-employed (own business)", label="Self-employed workers")
+        c.append({"id": "class", "title": "Who people work for, 2020 to 2024", "sub": "Each bar adds up to 100% of workers 16 and over.", "views": [v],
+                  "note": "Workers are counted where they live, not where their job is. Private for-profit means employees of a company; self-employed owners are counted separately."})
+        li = read(domain, "long_industry")
+        vw = group_areas(li, "share_pct", "category", "Industry", vid="industry")
+        vw["care"] = [[r.category, r.area] for r in li.itertuples() if r.cv_flag == "use with care"]
+        c.append({"id": "industry", "title": "What industries people work in, 2020 to 2024", "sub": "Share of workers 16 and over, biggest industry first. Bars marked * are use with care.", "views": [vw],
+                  "section": "Private sector"})
+    elif domain in ("arts_culture", "legal_services"):
+        cp = read(domain, "compare")
+        colors = {"County": AREA_COLOR["County"], "Syracuse City": AREA_COLOR["Syracuse City"], "Suburban": AREA_COLOR["Suburban"], "New York": "#707780", "United States": "#42145F"}
+        lab = {"arts_culture": "Arts, design, entertainment, sports and media workers", "legal_services": "Legal workers (lawyers, judges, paralegals and assistants)"}[domain]
+        segs = [{"id": r.place, "label": r.place_label, "color": colors[r.place]} for r in cp.itertuples()]
+        data = [{"a": "*", "r": "share", "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in cp.itertuples()]
+        view = {"id": "cmp", "label": lab, "kind": "group", "fmt": "pct", "byArea": False, "rows": [{"id": "share", "label": "Share of workers"}], "segs": segs, "data": data,
+                "care": [["share", r.place] for r in cp.itertuples() if r.cv_flag == "use with care"]}
+        c.append({"id": "compare", "title": lab + ": how Onondaga County compares", "sub": "Out of every 100 employed residents 16 and over, 2020 to 2024.", "views": [view],
+                  "note": "Tract counts are too small to map: most tracts have fewer than 30 such workers. Workers are counted where they live, not where their job is."})
     # captions for views live on view; move chart-level caption to every view
     for ch in c:
         cap = ch.pop("caption", None)
@@ -466,9 +490,16 @@ def main():
             for ch in charts:
                 if ch["id"] == "commute":
                     ch["section"] = "Getting to work"
-        measures, tracts, order = tracts_and_measures(folder)
+        if folder == "labor_entrepreneurship":  # cards 5 and 6 and the industry chart form the "Private sector" section
+            for cc in cards:
+                if cc["id"] in ("private_sector_share_pct", "education_health_share_pct"):
+                    cc["section"] = "Private sector"
+        if (FINAL / folder / f"{folder}_map_measures.csv").exists():
+            measures, tracts, order = tracts_and_measures(folder)
+        else:  # small pages: no tract map
+            measures, tracts, order = [], {}, []
         md = str(k.get("map_default", "")).split(" ")[0]
-        default = md if any(m["id"] == md for m in measures) else next((m["id"] for m in measures if not m["optional"]), measures[0]["id"])
+        default = (md if any(m["id"] == md for m in measures) else next((m["id"] for m in measures if not m["optional"]), measures[0]["id"])) if measures else None
         kyear = cards[0]["year"] if cards else ""
         has_docx = (SUMM / docx).exists()
         if has_docx:

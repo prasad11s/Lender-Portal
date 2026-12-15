@@ -17,12 +17,11 @@
     if (unit === "count") return num(v);
     return v.toFixed(1) + "%";
   }
-  function moeTxt(m, unit) {
-    if (m == null) return null;
-    if (unit === "usd") return "plus or minus $" + num(m);
-    if (unit === "min") return "plus or minus " + m.toFixed(1) + " minutes";
-    if (unit === "count") return "plus or minus " + num(m);
-    return "plus or minus " + m.toFixed(1) + " points";
+  // A margin of error as a likely range (same wording as the page hovers).
+  function rangeTxt(v, m, unit) {
+    if (v == null || m == null) return null;
+    const lo = Math.max(0, v - m), hi = unit === "pct" ? Math.min(100, v + m) : v + m;
+    return "probably between " + fmt(lo, unit) + " and " + fmt(hi, unit) + " (survey estimate)";
   }
   const words = s => String(s || "").toLowerCase().replace(/[^a-z0-9$ ]+/g, " ").split(/\s+/).filter(w => w && !STOP.has(w));
   const stem = w => w.replace(/(ing|ed|es|s)$/, "");
@@ -36,7 +35,7 @@
       const values = {};
       AREAS.forEach(a => {
         const x = (m.areas || {})[a];
-        if (x && x[0] != null) values[a] = { v: x[0], moe: x[1], text: fmt(x[0], m.unit), moe_text: moeTxt(x[1], m.unit) };
+        if (x && x[0] != null) values[a] = { v: x[0], moe: x[1], text: fmt(x[0], m.unit), moe_text: rangeTxt(x[0], x[1], m.unit) };
       });
       add({ id: m.id, label: m.label, year: m.year, unit: m.unit, map: true, rankable: m.rankable, has_moe: m.has_moe, source: "map", values });
     });
@@ -45,7 +44,7 @@
       const values = {};
       AREAS.forEach(a => {
         const x = c.values[a];
-        if (x && x.v != null) values[a] = { v: x.v, moe: x.e, text: x.d, moe_text: x.m || null, extra: x.cap || null };
+        if (x && x.v != null) values[a] = { v: x.v, moe: x.e, text: x.d, moe_text: x.r || null, extra: x.cap || null };
       });
       const ex = byId[c.id];
       if (ex) { ex.values = Object.assign({}, ex.values, values); ex.card = true; return; }
@@ -58,7 +57,7 @@
       const unit = v.fmt === "usd" ? "usd" : "pct";
       const mk = (name, getter) => {
         const values = {};
-        AREAS.forEach(a => { const d = getter(a); if (d && d.v != null) values[a] = { v: d.v, moe: d.m, text: fmt(d.v, unit), moe_text: moeTxt(d.m, unit), extra: d.c != null && unit === "pct" && d.b != null ? num(d.c) + " of " + num(d.b) : null }; });
+        AREAS.forEach(a => { const d = getter(a); if (d && d.v != null) values[a] = { v: d.v, moe: d.m, text: fmt(d.v, unit), moe_text: rangeTxt(d.v, d.m, unit), extra: d.c != null && unit === "pct" && d.b != null ? num(d.c) + " of " + num(d.b) : null }; });
         if (Object.keys(values).length) add({ id: "chart:" + ch.id + ":" + (v.id || v.label) + ":" + name, label: prefix + ": " + name, year: D.year, unit, map: false, source: "chart", chart_title: ch.title, values });
       };
       if (v.kind === "stack" && !v.byArea) {
@@ -123,7 +122,7 @@
         const out = {};
         AREAS.forEach(a => {
           const x = e.values[a];
-          out[AREA_LABEL[a]] = x ? { value: x.text, margin_of_error: x.moe_text || (a === "County" && e.source === "card" ? "official estimate, no margin or none published" : "none published"), detail: x.extra || undefined } : "no figure for this area";
+          out[AREA_LABEL[a]] = x ? { value: x.text, likely_range: x.moe_text || (a === "County" && e.source === "card" ? "official estimate, no range or none published" : "none published"), detail: x.extra || undefined } : "no figure for this area";
         });
         return { measure: e.id, label: e.label, year: e.year, values: out };
       },
@@ -136,7 +135,7 @@
         if (!v || v[0] == null) return { tract: t.n, label: e.label, year: e.year, value: "no figure for this tract", note: t.note || undefined };
         return {
           tract: t.n, area: t.a === "city" ? "Syracuse City" : "Suburbs", measure: e.id, label: e.label, year: e.year,
-          value: fmt(v[0], e.unit), margin_of_error: moeTxt(v[1], e.unit) || "none published",
+          value: fmt(v[0], e.unit), likely_range: rangeTxt(v[0], v[1], e.unit) || "none published",
           use_with_care: v[2] === 1 ? "yes, this figure comes from a small sample" : "no",
           counts: v[4] != null && v[5] != null && e.unit === "pct" ? num(v[4]) + " of " + num(v[5]) : undefined,
           group_housing: t.gq ? "10% or more of residents live in group housing" : undefined, tract_note: t.note || undefined
@@ -146,10 +145,10 @@
         const e = resolve(measure); if (!e) return unknownMeasure(measure);
         if (!e.map) return { error: "I don't have tract figures for this measure.", label: e.label };
         const k = Math.max(1, Math.min(10, parseInt(n, 10) || 5)), a = areaOf(area);
-        if (!e.rankable) return { rankable: false, label: e.label, year: e.year, reason: e.has_moe ? "Too few tracts have a reliable figure for this measure, so tracts are not ranked fairly." : "No margins of error are published for this measure, so tracts are not ranked." };
+        if (!e.rankable) return { rankable: false, label: e.label, year: e.year, reason: e.has_moe ? "Too few tracts have a reliable figure for this measure, so tracts are not ranked fairly." : "No likely range is published for this measure, so tracts are not ranked." };
         const el = D.order.filter(g => (a === "County" || D.tracts[g].a === AREA_KEY[a]) && (D.tracts[g].v[e.id] || [])[3] === 1 && D.tracts[g].v[e.id][0] != null)
           .sort((x, y) => D.tracts[y].v[e.id][0] - D.tracts[x].v[e.id][0]);
-        const row = g => { const t = D.tracts[g], v = t.v[e.id]; return { tract: t.n, value: fmt(v[0], e.unit), margin_of_error: moeTxt(v[1], e.unit) || undefined, group_housing: t.gq ? "yes" : undefined }; };
+        const row = g => { const t = D.tracts[g], v = t.v[e.id]; return { tract: t.n, value: fmt(v[0], e.unit), likely_range: rangeTxt(v[0], v[1], e.unit) || undefined, group_housing: t.gq ? "yes" : undefined }; };
         return { rankable: true, label: e.label, year: e.year, area: AREA_LABEL[a], reliable_tracts_ranked: el.length, highest: el.slice(0, k).map(row), lowest: el.slice(-k).reverse().map(row), note: "Only tracts with reliable figures are ranked; group-housing-dominated tracts are left out." };
       },
       explain({ term }) {
@@ -182,5 +181,5 @@
       names: Object.keys(tools)
     };
   }
-  return { create, fmt, moeTxt };
+  return { create, fmt, rangeTxt };
 });

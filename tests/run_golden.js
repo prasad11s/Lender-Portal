@@ -55,7 +55,7 @@ function score(q, r) {
   if (r.error || r.busy) add("answer received", false);
   add("under 120 words", r.answer.trim().split(/\s+/).length <= 120);
   (e.numbers || []).forEach(n => add("has " + n, a.includes(String(n).toLowerCase())));
-  if (e.margin) add("gives margin " + e.margin, a.includes(e.margin));
+  if (e.margin) add("gives likely range", /probably between/.test(a) && /survey estimate/.test(a) && !/plus or minus/.test(a));
   if (e.year) add("names the year", /20\d\d/.test(a));
   if (e.care) add("says use with care", /use with care/.test(a));
   (e.tools || []).forEach(t => add("called " + t, r.calls.includes(t)));

@@ -18,6 +18,9 @@ h2{font-size:15px;color:var(--navy);margin:18px 0 4px}
 .card .num{font-size:26px;font-weight:700;color:var(--navy);line-height:1.1;margin-top:2px}
 .card .num.small{font-size:19px}
 .card .cap{font-size:11px;color:var(--grey);margin-top:4px}
+.card .about{font-size:11px;color:var(--grey);margin-top:3px}
+.morebelow{font-size:13px;margin:8px 0 0;color:var(--navy)}
+.morebelow:empty{display:none}
 .card .tipnote{position:absolute;right:6px;top:4px;font-size:11px;color:var(--grey);cursor:help}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;margin:8px 0}
 .lg i,.ml i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}

@@ -270,6 +270,71 @@ def charts_for(domain):
 
 
 # ---------------------------------------------------------------- cards, map
+def _num(t):
+    return float(re.sub(r"[^0-9.]", "", t))
+
+
+def _fmt_like(sample, x):
+    """Format x the way `sample` is written ($ prefix, % suffix, decimals)."""
+    dec = len(sample.split(".")[1].rstrip("%")) if "." in sample else 0
+    body = f"{x:,.{dec}f}"
+    return ("$" if sample.startswith("$") else "") + body + ("%" if sample.endswith("%") else "")
+
+
+def _span(sample, v, e):
+    lo, hi = v - e, v + e
+    lo = max(lo, 0)
+    if sample.endswith("%"):
+        hi = min(hi, 100)
+    return f"{_fmt_like(sample, lo)} and {_fmt_like(sample, hi)}"
+
+
+def range_text(d, m):
+    """'plus or minus 0.9' next to '51.0%' becomes 'probably between 50.1% and 51.9% (survey estimate)'."""
+    if not d or not m:
+        return None
+    ms = re.findall(r"\$?\d[\d,]*(?:\.\d+)?", m)
+    if " vs " in d and len(ms) == 2:  # two figures, two margins (education earnings card)
+        parts = re.findall(r"(\$\d[\d,]*(?:\.\d+)?) (.+?)(?: vs |$)", d)
+        if len(parts) == 2:
+            return "; ".join(f"{lab}: probably between {_span(n, _num(n), _num(ms[i]))}" for i, (n, lab) in enumerate(parts)) + " (survey estimate)"
+        return None
+    first = re.match(r"\$?\d[\d,]*(?:\.\d+)?%?", d)
+    if not first or len(ms) != 1:
+        return None
+    return f"probably between {_span(first.group(0), _num(first.group(0)), _num(ms[0]))} (survey estimate)"
+
+
+def base_words(tip):
+    """'Out of every 100 adults aged 25 and over: how many ...' gives 'adults aged 25 and over'."""
+    mt = re.match(r"Out of every 100 (.+?)(?::| \(|, how many)", tip or "")
+    if not mt:
+        return None
+    b = re.split(r" not living in | not counting | who are working| who | whose ", mt.group(1))[0].strip()
+    return b if 0 < len(b) <= 50 else None
+
+
+SOFTEN = [("with a margin of error", "with a likely range"), ("Margins of error at 90% confidence", "Likely ranges at 90% confidence"),
+          ("no margins of error", "no likely ranges"), ("No margins of error", "No likely ranges"), ("no margin of error", "no likely range"),
+          ("no margins available", "no likely ranges available"), ("Margins of error are at 90% confidence", "Likely ranges are at 90% confidence"),
+          ("its margin of error is large compared with the figure", "its likely range is wide compared with the figure"),
+          ("Hover over a bar for the margin of error", "Hover over a bar for the likely range"), ("suburban group margins are wide", "suburban group ranges are wide"),
+          ("official estimate, no margin", "official estimate, no range"), ("No margins", "No ranges")]
+
+
+def soften(o):
+    """Plain words for readers: 'margin of error' text becomes 'likely range' (numbers are shown as ranges by the page)."""
+    if isinstance(o, str):
+        for a, b in SOFTEN:
+            o = o.replace(a, b)
+        return o
+    if isinstance(o, list):
+        return [soften(x) for x in o]
+    if isinstance(o, dict):
+        return {k: soften(v) for k, v in o.items()}
+    return o
+
+
 def cards_for(domain):
     k = json.load(open(FINAL / domain / "kpi_spec.json", encoding="utf8"))
     cards = []
@@ -278,19 +343,24 @@ def cards_for(domain):
         for a in AREA_ORDER:
             v = x["values"].get(a) or {}
             cap = v.get("second_line")
-            vals[a] = {"d": v.get("value_display") or "not available", "m": v.get("moe_display"), "v": r6(v.get("value")), "e": r6(v.get("moe")), "cap": cap}
+            d = v.get("value_display") or "not available"
+            vals[a] = {"d": d, "v": r6(v.get("value")), "e": r6(v.get("moe")), "cap": cap, "r": range_text(d, v.get("moe_display"))}
+            if d.lower().startswith("no suburbs figure"):
+                vals[a]["d"] = "Not published for the suburbs"
+                vals[a]["x"] = "The Census publishes a middle value (median) for the county and for Syracuse City. A median cannot be worked out by subtracting one from the other."
         sub = x.get("subline")
         if sub:
             for a in AREA_ORDER:
                 sv = (sub.get("values") or {}).get(a) or {}
                 if sv.get("value_display"):
                     vals[a]["cap"] = f"{sv['value_display']} {sub['label']}"
-        card = {"id": x["id"], "label": re.sub(r"\s*\(ACS[^)]*\)", "", x["label"]), "tip": x.get("tooltip") or "", "year": x.get("year"), "values": vals}
+        card = {"id": x["id"], "label": re.sub(r"\s*\(ACS[^)]*\)", "", x["label"]), "tip": x.get("tooltip") or "", "year": x.get("year"), "values": vals, "base": base_words(x.get("tooltip")) or ("residents" if x["id"] == "people_of_color_pct" else None)}
         cards.append(card)
     ml = k.get("median_age_line")
     if ml:
         for a in AREA_ORDER:
             d = ml["values"].get(a, {}).get("display")
+            d = re.sub(r"\(plus or minus ([\d.]+)\)", lambda mt: "(probably between " + f"{_num(d.split()[0]) - float(mt.group(1)):.1f} and {_num(d.split()[0]) + float(mt.group(1)):.1f})", d) if d else d
             cards[0]["values"][a]["cap"] = f"Median age: {d}" if d else None
     # employment commute cards sit under a second heading; keep order from spec
     notes = {kk: k[kk] for kk in ("note", "map_note", "change_note") if kk in k}
@@ -415,7 +485,7 @@ def main():
         }
         outdir = OUT / slug
         outdir.mkdir(exist_ok=True)
-        (outdir / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
+        (outdir / "data.json").write_text(json.dumps(soften(data), ensure_ascii=False, separators=(",", ":")), encoding="utf8")
         html = tpl.replace("{{TITLE}}", title).replace("{{DOMAIN}}", dom_label).replace("{{SLUG}}", slug)
         (outdir / "index.html").write_text(html, encoding="utf8")
         print(f"{slug}: {len(cards)} cards, {len(data['charts'])} charts, {len(measures)} map measures, {len(tracts)} tracts")

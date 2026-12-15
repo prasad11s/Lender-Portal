@@ -1,14 +1,13 @@
 # Playwright results
-Run: 2026-12-15T07:08:12.245Z
+Run: 2026-12-15T08:24:20.007Z
 
 - Card values: 120 of 120 (card x area) match the Power BI checklists
-- Tool checks: 229 passed, 0 failed
+- Tool checks: 276 passed, 0 failed
 
-## Checklist mismatches (4)
-- housing: tract 2, Homeowners paying more than 30% of income for housing (%): checklist says 18.4% / plus or minus 8.7 / care no [file: plus or minus 8.8, CV 29.1%, ok]; final CSV and page say 18.4% / plus or minus 8.8 points / care no
-- housing: tract 163, Homeowners paying more than 30% of income for housing (%): checklist says 23.1% / plus or minus 11.8 / care yes [file: plus or minus 12.1, CV 31.9%, use with care]; final CSV and page say 23.1% / plus or minus 12.1 points / care yes, this figure comes from a small sample
-- housing: tract 51, Homeowners paying more than 30% of income for housing (%): checklist says 24.8% / plus or minus 12.2 / care no [file: plus or minus 12.7, CV 31.2%, use with care]; final CSV and page say 24.8% / plus or minus 12.7 points / care yes, this figure comes from a small sample
-- employment: tract 9400, Average trip to work (minutes): checklist says 18.2 min / plus or minus 9.1 / care yes; final CSV and page say 18.2 minutes / plus or minus 9.0 minutes / care yes, this figure comes from a small sample
+## Checklist mismatches (3)
+- housing: tract 2, Homeowners paying more than 30% of income for housing (%): checklist says 18.4% / plus or minus 8.7 / care no [file: plus or minus 8.8, CV 29.1%, ok]; final CSV and page say 18.4% / probably between 9.6% and 27.3% (survey estimate) / care no
+- housing: tract 163, Homeowners paying more than 30% of income for housing (%): checklist says 23.1% / plus or minus 11.8 / care yes [file: plus or minus 12.1, CV 31.9%, use with care]; final CSV and page say 23.1% / probably between 11.0% and 35.2% (survey estimate) / care yes, this figure comes from a small sample
+- housing: tract 51, Homeowners paying more than 30% of income for housing (%): checklist says 24.8% / plus or minus 12.2 / care no [file: plus or minus 12.7, CV 31.2%, use with care]; final CSV and page say 24.8% / probably between 12.1% and 37.5% (survey estimate) / care yes, this figure comes from a small sample
 
 ## Tool failures (0)
 
@@ -83,3 +82,17 @@ Run: 2026-12-15T07:08:12.245Z
 - cards compared against checklist for 3 areas
 - get_tract_value vs checklist spot checks: 3 compared, 6 rows skipped (measure not on the map)
 - top_bottom checked against rank_eligible/rank_high in the final CSVs for 1 measures (n capped at 10)
+
+## Plain-language page checks
+- ok: income card shows 'About N out of every 100 households'
+- ok: every share card has an 'About N out of every 100' line
+- ok: no card hover says 'plus or minus' or 'margin of error'
+- ok: card hover gives a likely range in dollars
+- ok: suburbs median card says 'Not published for the suburbs' with the median hover
+- ok: map legend title and fifth labels
+- ok: care note wording
+- ok: map hover has no 'plus or minus'
+- ok: Employment shows 'More below: Getting to work' under the top cards
+- ok: Employment top row has 2 cards
+- ok: Getting to work section shows cards 3 and 4: Workers with no vehicle at home / Workers who take public transit or walk
+- Employment group chart buttons: 36 of 36 combinations right (3 areas x 4 sets x 2 measures, plus 12 differ-checks)

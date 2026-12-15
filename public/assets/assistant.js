@@ -24,7 +24,7 @@ let tools, history = [], busy = false;
 function drawBar(spec) {
   const max = Math.max.apply(null, spec.values.map(v => v.v)) || 1;
   return `<div class="achart"><h3>${esc(spec.label)}${spec.year ? " (" + esc(spec.year.replace(/^ACS 5-year \d{4} \((.*)\)$/, "$1")) + ")" : ""}</h3>` +
-    spec.values.map(v => `<div class="gb" title="${esc(v.label + ": " + v.text + (v.margin ? " (" + v.margin + ")" : ""))}"><span class="cl" style="width:100px">${esc(v.label)}</span><span class="gw"><span class="gf" style="width:${(v.v / max * 72).toFixed(1)}%;background:${v.area === "Syracuse City" ? "#F76900" : v.area === "Suburban" ? "#2B72D7" : "#000E54"}"></span><span class="gv">${esc(v.text)}${v.margin ? " <span class='muted'>(" + esc(v.margin) + ")</span>" : ""}</span></span></div>`).join("") + `</div>`;
+    spec.values.map(v => `<div class="gb" title="${esc(v.label + ": " + v.text + (v.margin ? ", " + v.margin : ""))}"><span class="cl" style="width:100px">${esc(v.label)}</span><span class="gw"><span class="gf" style="width:${(v.v / max * 72).toFixed(1)}%;background:${v.area === "Syracuse City" ? "#F76900" : v.area === "Suburban" ? "#2B72D7" : "#000E54"}"></span><span class="gv">${esc(v.text)}</span></span></div>`).join("") + `</div>`;
 }
 function drawMapChart(spec) {
   const D = LP.data, ms = spec.measure, m = LP.measure(ms);

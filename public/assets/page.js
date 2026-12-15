@@ -19,13 +19,13 @@ function fmt(v, unit) {
   if (unit === "min") return v.toFixed(1) + " minutes";
   return v.toFixed(1) + "%";
 }
-function moeTxt(m, unit) {
-  if (m == null) return "";
-  if (unit === "usd") return "plus or minus $" + num(m);
-  if (unit === "min") return "plus or minus " + m.toFixed(1) + " minutes";
-  return "plus or minus " + m.toFixed(1) + " points";
+/* A margin of error shown as a likely range: value plus or minus margin, kept inside 0 and 100 for shares. */
+function rangeTxt(v, m, unit) {
+  if (v == null || m == null) return "";
+  const lo = Math.max(0, v - m), hi = unit === "pct" ? Math.min(100, v + m) : v + m;
+  return "probably between " + fmt(lo, unit) + " and " + fmt(hi, unit) + " (survey estimate)";
 }
-LP.fmt = fmt; LP.moeTxt = moeTxt; LP.num = num;
+LP.fmt = fmt; LP.rangeTxt = rangeTxt; LP.num = num;
 
 /* ---------- map geometry ---------- */
 function buildPaths(geo) {
@@ -87,13 +87,16 @@ function setArea(a) {
 LP.setArea = setArea;
 function cardHtml(c, a) {
   const v = c.values[a] || {}, d = v.d || "not available";
-  const tip = (c.tip || "") + (v.m ? " Margin of error: " + v.m + "." : "") + (c.year ? " " + c.year + "." : "");
-  return `<div class="card" tabindex="0" title="${esc(tip)}" aria-label="${esc(c.label + ": " + d + (v.m ? ", " + v.m : ""))}"><span class="tipnote" aria-hidden="true">&#9432;</span><div class="lab">${esc(c.label)}</div><div class="num${d.length > 10 ? " small" : ""}">${esc(d)}</div><div class="cap">${v.cap ? esc(v.cap) : ""}</div></div>`;
+  const tip = v.x ? v.x : (c.tip || "") + (v.r ? " " + v.r.charAt(0).toUpperCase() + v.r.slice(1) + "." : "") + (c.year ? " " + c.year + "." : "");
+  const about = c.base && /^[\d.]+%$/.test(d) && v.v != null ? `<div class="about">About ${Math.round(v.v)} out of every 100 ${esc(c.base)}</div>` : "";
+  return `<div class="card" tabindex="0" title="${esc(tip)}" aria-label="${esc(c.label + ": " + d + (v.r ? ", " + v.r : ""))}"><span class="tipnote" aria-hidden="true">&#9432;</span><div class="lab">${esc(c.label)}</div><div class="num${d.length > 10 ? " small" : ""}">${esc(d)}</div>${about}<div class="cap">${v.cap ? esc(v.cap) : ""}</div></div>`;
 }
 function drawCards() {
   const a = LP.state.area;
   $("#kpis").innerHTML = D.cards.filter(c => !c.section).map(c => cardHtml(c, a)).join("");
   $("#kpis2").innerHTML = D.cards.filter(c => c.section).map(c => cardHtml(c, a)).join("");
+  const sec = D.cards.find(c => c.section);
+  $("#morebelow").innerHTML = sec ? `More below: <a href="#sec2">${esc(sec.section)}</a>` : "";
 }
 
 /* ---------- charts ---------- */
@@ -121,7 +124,7 @@ function drawChart(ch) {
       v.segs.forEach(s => {
         const d = get(r.id, s.id); if (!d || d.v == null) return;
         const tc = ["#FF8E00"].includes(s.color) ? "#000" : "#fff";
-        const tip = `${r.label}: ${s.label} ${d.v.toFixed(1)}%${d.m != null ? " (" + moeTxt(d.m, "pct") + ")" : ""}${d.c != null ? ", about " + num(d.c) + " " + (v.byArea ? "" : "") : ""}`;
+        const tip = `${r.label}: ${s.label} ${d.v.toFixed(1)}%${d.m != null ? ", " + rangeTxt(d.v, d.m, "pct") : ""}${d.c != null ? ", about " + num(d.c) + " " + (v.byArea ? "" : "") : ""}`;
         h += `<span class="seg" style="width:${d.v}%;background:${s.color};color:${tc}" title="${esc(tip)}">${d.v >= 6 ? Math.round(d.v) + "%" : ""}</span>`;
       });
       h += `</span></div>`;
@@ -137,7 +140,7 @@ function drawChart(ch) {
         const wc = care.some(c => c[0] === r.id && c[1] === s.id);
         const sl = v.segs.length > 1 ? s.label + ": " : "";
         if (!d || d.v == null) { h += `<div class="gb"><span class="gw"><span class="gv muted">${esc(sl)}not available</span></span></div>`; return; }
-        const tip = `${r.label}${v.segs.length > 1 ? ", " + s.label : ""}: ${fmt(d.v, unit)}${d.m != null ? " (" + moeTxt(d.m, unit) + ")" : ""}${wc ? ", use with care" : ""}${d.c != null && unit === "pct" ? ". " + num(d.c) + " of " + num(d.b) : ""}`;
+        const tip = `${r.label}${v.segs.length > 1 ? ", " + s.label : ""}: ${fmt(d.v, unit)}${d.m != null ? ", " + rangeTxt(d.v, d.m, unit) : ""}${wc ? ", use with care" : ""}${d.c != null && unit === "pct" ? ". " + num(d.c) + " of " + num(d.b) : ""}`;
         const ref = d.ref != null ? `<span class="refline" style="left:${(d.ref / max * 100).toFixed(1)}%" title="${esc((AREA_LABEL[a]) + " all ages: " + d.ref.toFixed(1) + "%")}"></span>` : "";
         h += `<div class="gb" title="${esc(tip)}"><span class="gw"><span class="gf" style="width:${(d.v / max * 78).toFixed(1)}%;background:${s.color}"></span><span class="gv">${esc(fmt(d.v, unit))}${wc ? " *" : ""}</span>${ref}</span></div>`;
       });
@@ -161,7 +164,7 @@ const $q = s => document.querySelector(s);
 function tipText(g, ms) {
   const t = D.tracts[g], m = meas(ms), v = t.v[ms] || [], unit = m.unit;
   let s = `<b>Tract ${esc(t.n)}</b> (${t.a === "city" ? "Syracuse City" : "Suburbs"})<br>${esc(m.label)}: ${fmt(v[0], unit)}`;
-  if (v[1] != null) s += ` (${moeTxt(v[1], unit)})`;
+  if (v[1] != null && v[0] != null) s += `<br>${rangeTxt(v[0], v[1], unit)}`;
   if (v[2]) s += ` <i>use with care</i>`;
   if (v[4] != null && v[5] != null && unit === "pct") s += `<br>${num(v[4])} of ${num(v[5])}`;
   if (t.gq) s += `<br>* Many residents live in group housing`;
@@ -192,10 +195,10 @@ function drawMap() {
   const yr = m.year ? ", " + m.year.replace("ACS 5-year ", "").replace(/^(\d{4}) \(/, "(").replace("(", "").replace(")", "") : "";
   $("#maptitle").textContent = m.label.replace(/\s*\(%.*?\)\s*$/, "").replace(/\s*\(%\)\s*$/, "") + " by census tract, " + AREA_LABEL[a].toLowerCase() + (m.year ? ", " + m.year.replace(/^ACS 5-year \d{4} \((.*)\)$/, "$1").replace(/^2020 Census.*/, "2020 Census") : "");
   const cnt = k => ids.filter(g => val(g) != null && cls(val(g), b) === k).length;
-  const rng = [`Under ${rtxt(b[0], unit)}`, `${rtxt(b[0], unit)} to ${rtxt(b[1], unit)}`, `${rtxt(b[1], unit)} to ${rtxt(b[2], unit)}`, `${rtxt(b[2], unit)} to ${rtxt(b[3], unit)}`, `${rtxt(b[3], unit)} or more`];
-  $("#mlegend").innerHTML = `<b>${esc(m.label)}</b>` + rng.map((r, k) => `<div class="ml"><i style="background:${COLORS[k]}"></i>${r} <span class="muted">(${cnt(k)} tracts)</span></div>`).join("") + `<div class="ml"><i style="background:#ddd"></i>No figure <span class="muted">(${ids.filter(g => val(g) == null).length})</span></div>`;
+  const rng = [`Lowest fifth: under ${rtxt(b[0], unit)}`, `${rtxt(b[0], unit)} to ${rtxt(b[1], unit)}`, `${rtxt(b[1], unit)} to ${rtxt(b[2], unit)}`, `${rtxt(b[2], unit)} to ${rtxt(b[3], unit)}`, `Highest fifth: ${rtxt(b[3], unit)} or more`];
+  $("#mlegend").innerHTML = `<b>Tracts split into five equal groups, lowest to highest</b>` + rng.map((r, k) => `<div class="ml"><i style="background:${COLORS[k]}"></i>${r} <span class="muted">(${cnt(k)} tracts)</span></div>`).join("") + `<div class="ml"><i style="background:#ddd"></i>No figure <span class="muted">(${ids.filter(g => val(g) == null).length})</span></div>`;
   const wc = ids.filter(g => (D.tracts[g].v[ms] || [])[2] === 1).length;
-  $("#carenote").textContent = m.has_moe ? `${wc} of ${ids.length} tracts: use with care. Hover for details.` : "No margins of error are available for this measure; small tracts can be far off. Hover for details.";
+  $("#carenote").textContent = m.has_moe ? `${wc} of ${ids.length} tracts have small survey samples, so their numbers are less certain (shown paler). Hover a tract for details.` : "No likely range is published for this measure; small tracts can be far off. Hover for details.";
   drawRank(ids, ms, m, a);
   find(false);
 }
@@ -203,7 +206,7 @@ function drawRank(ids, ms, m, a) {
   $("#ranktitle").textContent = "Highest and lowest 10 tracts for " + m.label + ", " + AREA_LABEL[a].toLowerCase();
   const box = $("#rankbox");
   if (!m.rankable) {
-    $("#ranknote").textContent = m.has_moe ? "Not shown: too few survey responses to rank tracts fairly." : "Not shown: no margins of error are available for this measure, so tracts are not ranked.";
+    $("#ranknote").textContent = m.has_moe ? "Not shown: too few survey responses to rank tracts fairly." : "Not shown: no likely range is published for this measure, so tracts are not ranked.";
     box.innerHTML = ""; return;
   }
   const el = ids.filter(g => (D.tracts[g].v[ms] || [])[3] === 1 && D.tracts[g].v[ms][0] != null).sort((x, y) => D.tracts[y].v[ms][0] - D.tracts[x].v[ms][0]);
@@ -247,7 +250,7 @@ function drawFoot() {
   fns.forEach(f => { h += `<p><b>${esc(f.h)}:</b> ${esc(f.t)}</p>`; });
   if (!fns.some(f => /use with care/i.test(f.h))) h += `<p><b>Use with care:</b> small survey sample, so the true value could be well above or below.</p>`;
   if (D.notes && D.notes.map_note) h += `<p>${esc(D.notes.map_note)}</p>`;
-  h += `<p>Margins of error are at 90% confidence. Hover over a card for its margin.</p>`;
+  h += `<p>Likely ranges are survey estimates at 90% confidence. Hover over a card to see its range.</p>`;
   if (D.summary) h += `<p><a class="dl" href="${esc(D.summary)}" download>Download the plain-language summary (Word)</a></p>`;
   $("#foot").innerHTML = h;
 }

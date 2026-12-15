@@ -1,0 +1,9 @@
+{
+  "title": "Community impact stories",
+  "intro": "Short stories from the Lender Center and its partners. Replace the empty stories below with your own. Keep each text to about 150 words.",
+  "stories": [
+    { "photo": "", "photo_alt": "", "photo_credit": "", "title": "", "text": "", "link": "", "link_label": "Learn more" },
+    { "photo": "", "photo_alt": "", "photo_credit": "", "title": "", "text": "", "link": "", "link_label": "Learn more" },
+    { "photo": "", "photo_alt": "", "photo_credit": "", "title": "", "text": "", "link": "", "link_label": "Learn more" }
+  ]
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community impact stories</title>
+<link rel="stylesheet" href="../assets/page.css">
+<style>
+.stories{display:grid;gap:12px;margin-top:12px}
+.story{border:1px solid var(--line);border-top:4px solid var(--orange);border-radius:4px;padding:10px 12px}
+.story .ph{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--grey);font-size:12px;border-radius:3px}
+.story img.ph{display:block}
+.story h2{margin:10px 0 4px;font-size:16px}
+.story p{font-size:13px;line-height:1.5;margin:4px 0}
+.story .credit{font-size:11px;color:var(--grey)}
+.story a{font-size:13px;color:var(--blue)}
+.story.empty{border-top-color:var(--lgrey)}
+</style>
+</head><body>
+<div class="page" id="page" data-slug="community-impact-stories">
+  <h1 id="h1">Community impact stories</h1>
+  <div class="sub" id="sub"></div>
+  <div class="stories" id="stories"></div>
+  <div class="note">These stories are told by the Lender Center and its partners. They report what happened. They do not show that one thing caused another.</div>
+</div>
+<script>
+(function () {
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function words(t, n) { var w = String(t || "").split(/\s+/).filter(Boolean); return w.length > n ? w.slice(0, n).join(" ") + "…" : w.join(" "); }
+  fetch("stories.json").then(function (r) { return r.json(); }).then(function (d) {
+    document.getElementById("h1").textContent = d.title || "Community impact stories";
+    document.getElementById("sub").textContent = d.intro || "";
+    var box = document.getElementById("stories");
+    (d.stories || []).forEach(function (s) {
+      var empty = !(s.title || s.text);
+      var c = el("div", "story" + (empty ? " empty" : ""));
+      var p = safeUrl(s.photo) || (s.photo && !/^[a-z]+:/i.test(s.photo) ? s.photo : "");
+      if (p) { var im = el("img", "ph"); im.src = p; im.alt = s.photo_alt || ""; c.appendChild(im); }
+      else c.appendChild(el("div", "ph", "Photo"));
+      if (s.photo_credit) c.appendChild(el("div", "credit", "Photo: " + s.photo_credit));
+      c.appendChild(el("h2", "", s.title || "Story title"));
+      c.appendChild(el("p", empty ? "muted" : "", empty ? "Story text goes here (about 150 words)." : words(s.text, 150)));
+      var u = safeUrl(s.link);
+      if (u) { var a = el("a", "", s.link_label || "Learn more"); a.href = u; a.target = "_blank"; a.rel = "noopener"; c.appendChild(a); }
+      box.appendChild(c);
+    });
+  }).catch(function () { document.getElementById("sub").textContent = "The stories could not be loaded."; });
+})();
+</script>
+</body></html>

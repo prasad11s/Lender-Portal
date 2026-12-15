@@ -64,3 +64,15 @@ Each page is 725 px wide at its best, so the iframe is `width="100%"`; a height 
 <iframe src="https://<site>/veterans/" width="100%" height="2000" style="border:0" title="Veterans dashboard" loading="lazy"></iframe>
 ```
 
+
+## Community impact stories
+
+```html
+<iframe src="https://<site>/community-impact-stories/" width="100%" height="1400" style="border:0" title="Community impact stories" loading="lazy"></iframe>
+```
+
+## Volunteering
+
+```html
+<iframe src="https://<site>/volunteerism/" width="100%" height="900" style="border:0" title="Volunteering" loading="lazy"></iframe>
+```

@@ -1,6 +1,6 @@
 # Deploy: step by step
 
-Folder to publish: `6_app/site` (it is its own git repository already, with the first commits made).
+Repository: `6_app/site`; Netlify publishes its `public/` folder (it is its own git repository already, with the first commits made).
 
 ## 1. Check the pages build and pass
 ```
@@ -23,7 +23,7 @@ git push -u origin main
 
 ## 3. Connect Netlify
 1. At app.netlify.com choose **Add new site > Import an existing project > GitHub** and pick the repository.
-2. Build command: leave empty. Publish directory: `.` (a dot). Netlify reads `netlify.toml` for the function folder.
+2. Build command: leave empty. Publish directory: `public`. Netlify reads `netlify.toml` for the publish and function folders (`public`, `netlify/functions`). `ALLOWED_ORIGIN` does not depend on these paths.
 3. Click **Deploy**. The first deploy will work for the pages; the assistant needs step 4.
 
 ## 4. Set the environment variables

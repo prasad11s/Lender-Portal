@@ -2,7 +2,7 @@
 // and (unless real LLM_* settings are present) starts a tiny fake OpenAI-compatible model so the
 // whole chat loop can be tested without a key. The fake model is NOT a quality test of any real model.
 const http = require("http"), fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "public");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".geojson": "application/json", ".docx": "application/octet-stream" };
 
 function mockLLM() {

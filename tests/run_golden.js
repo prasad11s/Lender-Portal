@@ -14,8 +14,8 @@ function loadEnv() {
   fs.readFileSync(p, "utf8").split(/\r?\n/).forEach(l => { const m = l.match(/^\s*([A-Z_]+)\s*=\s*(.*)\s*$/); if (m && !l.trim().startsWith("#") && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); });
 }
 loadEnv();
-const LPTools = require("../assets/tools.js");
-const glossary = JSON.parse(fs.readFileSync(path.join(ROOT, "assets", "glossary.json"), "utf8"));
+const LPTools = require("../public/assets/tools.js");
+const glossary = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "assets", "glossary.json"), "utf8"));
 let post;
 if (has("--inproc")) {
   const fn = require("../netlify/functions/chat.js");
@@ -26,7 +26,7 @@ if (has("--inproc")) {
 }
 
 async function ask(q) {
-  const D = JSON.parse(fs.readFileSync(path.join(ROOT, q.page, "data.json"), "utf8")), t = LPTools.create(D, glossary);
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "public", q.page, "data.json"), "utf8")), t = LPTools.create(D, glossary);
   const page = { slug: q.page, domain: D.domain, year: D.year };
   const msgs = [{ role: "user", content: q.question }], calls = [], charts = [];
   const t0 = Date.now();

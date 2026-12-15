@@ -1,8 +1,8 @@
 """Build the Lender Center dashboard site.
 
 Reads 3_data_final/<domain>/ (read only) and writes
-  site/<slug>/index.html, site/<slug>/data.json
-  site/assets/tracts.geojson, glossary.json, summaries/*.docx
+  site/public/<slug>/index.html, site/public/<slug>/data.json
+  site/public/assets/tracts.geojson, glossary.json, summaries/*.docx
 Run from anywhere:  python build_site.py
 """
 import json, math, re, shutil
@@ -14,7 +14,8 @@ ROOT = HERE.parent.parent                    # Lender Pipeline/
 FINAL = ROOT / "3_data_final"
 WORK = ROOT / "_working_files"
 SUMM = ROOT / "5_summaries"
-ASSETS = HERE / "assets"
+OUT = HERE / "public"                        # what Netlify serves
+ASSETS = OUT / "assets"
 
 # slug, final-data folder, page title, subtitle, working folder, summary docx
 PAGES = [
@@ -381,7 +382,7 @@ def build_glossary():
 
 
 def main():
-    ASSETS.mkdir(exist_ok=True)
+    ASSETS.mkdir(parents=True, exist_ok=True)
     (ASSETS / "summaries").mkdir(exist_ok=True)
     shutil.copyfile(FINAL / "geo" / "onondaga_tracts_wgs84_rfc.geojson", ASSETS / "tracts.geojson")
     gl = build_glossary()
@@ -412,7 +413,7 @@ def main():
             "summary": f"../assets/summaries/{slug}-summary.docx" if has_docx else None,
             "glossary_keys": [g["metric"] for g in gl if g["domain"] == dom_label],
         }
-        outdir = HERE / slug
+        outdir = OUT / slug
         outdir.mkdir(exist_ok=True)
         (outdir / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
         html = tpl.replace("{{TITLE}}", title).replace("{{DOMAIN}}", dom_label).replace("{{SLUG}}", slug)

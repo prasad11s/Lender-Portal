@@ -6,6 +6,7 @@ Ten web pages, one per topic (Demographics, Income, Housing and so on). Each pag
 ## The files, one by one
 - **build_site.py**: reads the final data in `3_data_final/` and writes everything the site needs. Run it again whenever the data changes. It only reads the data; it never changes it.
 - **template/page.template.html**: the one page layout. All ten pages come from it.
+- **public/** is the folder Netlify serves; everything below marked `assets/` or a page folder lives inside it.
 - **assets/page.js and page.css**: draw the cards, charts, map, tract search and ranking. The same code runs on every page; only each page's `data.json` differs.
 - **`<slug>/data.json`**: that page's numbers (cards, chart values, every tract's value and margin of error). **`<slug>/index.html`** is the small page that loads it.
 - **assets/tracts.geojson**: the tract outlines for the map. **glossary.json**: the plain-word definitions. **summaries/**: the Word summaries linked at the bottom of each page.

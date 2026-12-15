@@ -1,7 +1,7 @@
 // Screenshot every page at 725 px into site/_screenshots/ (gitignored) and report console errors.
 const { chromium } = require("playwright");
 const http = require("http"), fs = require("fs"), path = require("path");
-const ROOT = path.join(__dirname, "..");
+const ROOT = path.join(__dirname, "..", "public");
 const SLUGS = ["demographics","income","housing","employment","education","disability","health-wellness","digital-technology","language","veterans"];
 const MIME = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".geojson":"application/json", ".docx":"application/octet-stream" };
 function serve() {
@@ -22,7 +22,7 @@ function serve() {
     const pg = await b.newPage({ viewport: { width: 725, height: 900 } }); const errs = [];
     pg.on("console", m => { if (m.type() === "error") errs.push(m.text()); }); pg.on("pageerror", e => errs.push(String(e)));
     await pg.goto(`${base}/${slug}/`); await pg.waitForSelector(".card"); await pg.waitForTimeout(300);
-    await pg.screenshot({ path: path.join(ROOT, "_screenshots", slug + ".png"), fullPage: true });
+    await pg.screenshot({ path: path.join(__dirname, "..", "_screenshots", slug + ".png"), fullPage: true });
     console.log(slug, errs.length ? "ERRORS " + errs.join(" | ") : "ok"); await pg.close();
   }
   await b.close(); srv.close();

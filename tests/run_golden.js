@@ -69,7 +69,8 @@ function score(q, r) {
 
 (async () => {
   const model = process.env.LLM_MODEL || val("--model") || "unknown-model";
-  const Q = JSON.parse(fs.readFileSync(path.join(__dirname, "golden_questions.json"), "utf8")).questions;
+  let Q = JSON.parse(fs.readFileSync(path.join(__dirname, "golden_questions.json"), "utf8")).questions;
+  const only = has("--only") ? val("--only").split(",") : null; if (only) Q = Q.filter(q => only.includes(q.id));
   const rows = []; let pass = 0;
   for (const q of Q) {
     let r; try { r = await ask(q); } catch (e) { r = { answer: "[" + e.message + "]", calls: [], charts: [], ms: 0, error: true }; }
@@ -83,6 +84,6 @@ function score(q, r) {
     `| Id | Page | Question | Result | Failed checks | Tools called |`, `|---|---|---|---|---|---|`,
     ...rows.map(x => `| ${x.q.id} | ${x.q.page} | ${x.q.question.replace(/\|/g, "/")} | ${x.ok ? "pass" : "FAIL"} | ${x.checks.filter(c => !c.ok).map(c => c.name).join("; ") || "-"} | ${x.r.calls.join(", ") || "none"} |`), ``,
     `## Answers`, ...rows.map(x => `**${x.q.id}** ${x.q.question}\n> ${x.r.answer.replace(/\n/g, " ")}\n`)].join("\n");
-  const file = path.join(__dirname, "results_" + model.replace(/[^A-Za-z0-9._-]+/g, "-") + ".md");
+  const file = path.join(__dirname, "results_" + model.replace(/[^A-Za-z0-9._-]+/g, "-") + (only ? "_" + only.join("_") : "") + ".md");
   fs.writeFileSync(file, md); console.log(`\n${pass}/${Q.length} passed. Wrote ${path.relative(ROOT, file)}`);
 })();

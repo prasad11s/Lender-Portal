@@ -9,7 +9,7 @@ const SYSTEM_PROMPT = [
   "Rules:",
   "1. Answer only from tool results. Never use outside knowledge, memory or guesses. Call a tool for every number.",
   "2. Always give the data year, and the margin of error when the tool result has one.",
-  "3. If a result says use with care, say \"use with care\" and that it comes from a small sample.",
+  "3. If a result says use with care, say \"use with care\" and that it comes from a small sample. Whenever any tool result has use_with_care true or \"yes\", your answer must contain the exact words \"use with care\".",
   "4. No advice, opinions, predictions or causes. If asked why something happens or what someone should do, politely say you can only report what the data shows.",
   "5. Use plain words for non-technical readers. Keep every answer under 120 words.",
   "6. If a question is not about this page's data, politely decline in one sentence and offer to help with the page's figures.",
@@ -73,6 +73,15 @@ function cleanMessages(raw) {
   return out;
 }
 
+// Safety net: if a tool result in this turn was flagged use_with_care and the final answer lacks the phrase, add it.
+function ensureCare(msgs, message) {
+  if (message.tool_calls && message.tool_calls.length) return message.content;
+  let i = msgs.length - 1; while (i >= 0 && msgs[i].role !== "user") i--;
+  const flagged = msgs.slice(i + 1).some(m => m.role === "tool" && /"use_with_care"\s*:\s*(true|"yes)/i.test(m.content || ""));
+  const text = message.content || "";
+  return flagged && !/use with care/i.test(text) ? (text + " (use with care: small survey sample)").trim() : text;
+}
+
 async function callModel(model, messages, maxTokens) {
   const base = env("LLM_BASE_URL", "").replace(/\/+$/, "");
   const r = await fetch(base + "/chat/completions", {
@@ -123,10 +132,11 @@ exports.handler = async function (event) {
   for (const model of models) {
     try {
       const message = await callModel(model, messages, maxTokens);
+      message.content = ensureCare(msgs, message);
       return reply(200, { message, model }, cors.headers);
     } catch (e) { /* try the next model */ }
   }
   return reply(200, { message: { role: "assistant", content: "The assistant is busy. Please try again shortly." }, model: null, busy: true }, cors.headers);
 };
 
-exports._internal = { SYSTEM_PROMPT, TOOLS, cleanMessages };
+exports._internal = { SYSTEM_PROMPT, TOOLS, cleanMessages, ensureCare };

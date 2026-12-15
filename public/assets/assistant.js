@@ -4,6 +4,18 @@
 (function () {
 "use strict";
 const $ = s => document.querySelector(s);
+// Safe mini-markdown for chat answers: escape ALL html first, then convert only bold, italics, bullets and line breaks.
+function md(text) {
+  const inline = t => t.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?![*\w])/g, "$1<em>$2</em>");
+  const out = []; let list = [];
+  const flush = () => { if (list.length) { out.push("<ul>" + list.map(x => "<li>" + x + "</li>").join("") + "</ul>"); list = []; } };
+  String(text == null ? "" : text).split(/\r?\n/).forEach(line => {
+    const e = esc(line), b = e.match(/^\s*[-*\u2022]\s+(.*)$/);
+    if (b) list.push(inline(b[1])); else { flush(); if (e.trim()) out.push(inline(e)); }
+  });
+  flush();
+  return out.reduce((h, p, i) => h + (i && !/^<ul>/.test(p) && !/<\/ul>$/.test(out[i - 1]) ? "<br>" : "") + p, "");
+}
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ENDPOINT = window.LP_CHAT_URL || "/.netlify/functions/chat";
 const MAX_ROUNDS = 6;
@@ -63,7 +75,7 @@ async function ask(q) {
         }
         continue;
       }
-      wait.textContent = msg.content || "I don't have that.";
+      wait.innerHTML = md(msg.content || "I don't have that.");
       busy = false; $("#askbtn").disabled = false; return;
     }
     wait.textContent = "I could not finish that. Please try a simpler question.";

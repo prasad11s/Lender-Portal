@@ -25,6 +25,8 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
     if (dom === "labor_entrepreneurship") {
       const li = fin(dom, "long_industry");
       for (const [a] of AREAS) exp[a] = [pct(ar[a].self_employed_share_pct, 1), pct(ar[a].private_company_share_pct, 1), pct(ar[a].nonprofit_share_pct, 1), pct(ar[a].government_share_pct, 1), pct(ar[a].private_sector_share_pct, 1), pct(li.find(r => r.area === a && r.category.startsWith("Education"))?.share_pct, 1)];
+    } else if (dom === "legal_services") {
+      for (const [a] of AREAS) exp[a] = [pct(ar[a].likely_eligible_share_pct, 1), pct(ar[a].limited_english_households_pct, 1), pct(ar[a].disability_pct, 1)];
     } else {
       const cp = Object.fromEntries(fin(dom, "compare").map(r => [r.place, r])); const nd = x => (+x >= 1 ? 1 : 2);
       for (const [a] of AREAS) exp[a] = [pct(cp[a].share_pct, nd(cp[a].share_pct)), Math.round(+cp[a].count).toLocaleString("en-US"), pct(cp["New York"].share_pct, nd(cp["New York"].share_pct)), pct(cp["United States"].share_pct, nd(cp["United States"].share_pct))];
@@ -50,6 +52,20 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
       const r1 = await pg.evaluate(() => LP.tools.run("top_bottom", { measure: "self_employed_share_pct", n: 10 })); ok(r1.rankable === false, "assistant is told self-employed share cannot be ranked");
       const t1 = fin(dom, "tracts").find(r => r.census_tract === "Census Tract 52"); const tv = await pg.evaluate(() => LP.tools.run("get_tract_value", { tract: "52", measure: "self_employed_share_pct" }));
       ok(tv && JSON.stringify(tv).includes(pct(t1.self_employed_share_pct, 1)), `tract 52 self-employed share ${pct(t1.self_employed_share_pct, 1)} matches CSV`);
+    } else if (dom === "legal_services") {
+      const dis = Object.fromEntries(csv(path.join(PIPE, "3_data_final", "disability", "disability_areas.csv")).map(r => [r.area, r]));
+      for (const [a] of AREAS) ok(pct(dis[a].disability_pct, 1) === pct(ar[a].disability_pct, 1), `${a}: disability card ${pct(ar[a].disability_pct, 1)} equals the Disability page figure`);
+      ok(D.m === 3 && D.map !== "none", "tract map present with 3 measures"); ok(D.ch === 2, "two charts (poverty bands, comparison)");
+      ok(await pg.locator("#msel").inputValue() === "likely_eligible_share_pct", "map defaults to the likely eligible share");
+      const rkb = await pg.evaluate(() => Object.fromEntries(LP.data.measures.map(m => [m.id, m.rankable])));
+      ok(rkb.likely_eligible_share_pct === true && rkb.disability_pct === true && rkb.limited_english_households_pct === false, "ranking only where reliable (eligible yes, disability yes, limited English no)");
+      const mm = fin(dom, "map_measures").filter(x => x.measure === "likely_eligible_share_pct" && x.rank_eligible === "1").sort((a, b) => +a.rank_high - +b.rank_high);
+      const tb = await pg.evaluate(() => LP.tools.run("top_bottom", { measure: "likely_eligible_share_pct", n: 10 }));
+      ok(tb.rankable === true && tb.highest.length === 10 && tb.lowest.length === 10 && tb.highest[0].tract === mm[0].census_tract.replace("Census Tract ", "") && mm.every(x => x.cv_flag === "ok"), `top 10 and bottom 10 only from ${mm.length} reliable tracts`);
+      const links = await pg.$$eval("#resources a", as => as.map(a => a.href)); ok(links.some(h => h.includes("lscny.org")) && links.some(h => h.includes("hiscocklegalaid.org")) && links.length >= 3, `provider list with ${links.length} links: ${links.join(", ")}`);
+      const body = await pg.textContent("body"); ok(body.includes("These figures show who is likely to need or qualify for free legal help. They do not count who uses legal services."), "page carries the 'likely to need or qualify' note");
+      const kt = await pg.textContent("#kpis"); ok(!/\d\.\d\d%/.test(kt) && /About \d+\.\d out of every 100/.test(kt), "cards show one decimal everywhere");
+      const sg = await pg.$$eval("#chart-ratio .seg", els => els.map(e => e.textContent).filter(Boolean)); ok(sg.length > 3 && sg.every(t => /^\d+\.\d%$/.test(t)), `bar labels show one decimal (${sg.slice(0, 3).join(", ")})`);
     } else {
       ok(D.m === 0 && D.map === "none", "no tract map (section hidden)"); ok(D.ch === 1, "one comparison chart");
       ok((await pg.textContent("#charts")).includes("too small to map"), "page says tract counts are too small to map");
@@ -59,7 +75,7 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
     const g = await pg.evaluate(() => LP.data.glossary_keys.length); ok(g >= 2, `glossary has ${g} entries for this page`);
     await pg.screenshot({ path: path.join(ROOT, "_screenshots", slug + ".png"), fullPage: true });
     // chat loop with the fake model
-    await pg.fill("#askq", dom === "labor_entrepreneurship" ? "self employed workers" : dom === "arts_culture" ? "arts workers" : "legal workers"); await pg.click("#askbtn");
+    await pg.fill("#askq", dom === "labor_entrepreneurship" ? "self employed workers" : dom === "arts_culture" ? "arts workers" : "people below 125% of the poverty line"); await pg.click("#askbtn");
     await pg.waitForFunction(() => document.querySelectorAll(".msg.a").length && !/Looking/.test(document.querySelector(".msg.a").textContent), null, { timeout: 20000 });
     const ans = await pg.textContent(".msg.a"); ok(/county/i.test(ans) && /\d/.test(ans), `assistant answer uses the page data: "${ans.slice(0, 110)}"`);
     await pg.close();

@@ -88,7 +88,7 @@ LP.setArea = setArea;
 function cardHtml(c, a) {
   const v = c.values[a] || {}, d = v.d || "not available";
   const tip = v.x ? v.x : (c.tip || "") + (v.r ? " " + v.r.charAt(0).toUpperCase() + v.r.slice(1) + "." : "") + (c.year ? " " + c.year + "." : "");
-  const about = c.base && /^[\d.]+%$/.test(d) && v.v != null ? `<div class="about">About ${Math.round(v.v)} out of every 100 ${esc(c.base)}</div>` : "";
+  const about = c.base && /^[\d.]+%$/.test(d) && v.v != null ? `<div class="about">About ${c.dec === 1 ? v.v.toFixed(1) : Math.round(v.v)} out of every 100 ${esc(c.base)}</div>` : "";
   return `<div class="card" tabindex="0" title="${esc(tip)}" aria-label="${esc(c.label + ": " + d + (v.r ? ", " + v.r : ""))}"><span class="tipnote" aria-hidden="true">&#9432;</span><div class="lab">${esc(c.label)}</div><div class="num${d.length > 10 ? " small" : ""}">${esc(d)}</div>${about}<div class="cap">${v.cap ? esc(v.cap) : ""}</div></div>`;
 }
 function drawCards() {
@@ -125,7 +125,7 @@ function drawChart(ch) {
         const d = get(r.id, s.id); if (!d || d.v == null) return;
         const tc = ["#FF8E00"].includes(s.color) ? "#000" : "#fff";
         const tip = `${r.label}: ${s.label} ${d.v.toFixed(1)}%${d.m != null ? ", " + rangeTxt(d.v, d.m, "pct") : ""}${d.c != null ? ", about " + num(d.c) + " " + (v.byArea ? "" : "") : ""}`;
-        h += `<span class="seg" style="width:${d.v}%;background:${s.color};color:${tc}" title="${esc(tip)}">${d.v >= 6 ? Math.round(d.v) + "%" : ""}</span>`;
+        h += `<span class="seg" style="width:${d.v}%;background:${s.color};color:${tc}" title="${esc(tip)}">${d.v >= 6 ? (v.dec === 1 ? d.v.toFixed(1) : Math.round(d.v)) + "%" : ""}</span>`;
       });
       h += `</span></div>`;
     });
@@ -244,6 +244,15 @@ function wireMap() {
 LP.setMeasure = id => { $("#msel").value = id; LP.state.measure = id; drawMap(); };
 
 /* ---------- footer ---------- */
+function drawResources() {
+  const R = D.resources; if (!R) return;
+  let box = document.getElementById("resources");
+  if (!box) { box = document.createElement("section"); box.id = "resources"; $("#foot").parentNode.insertBefore(box, $("#foot")); }
+  const item = x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>: ${esc(x.help)}</li>`;
+  box.innerHTML = `<h2>${esc(R.title)}</h2><p class="muted" style="font-size:12px;margin:2px 0 6px">${esc(R.intro)}</p><ul style="font-size:13px;line-height:1.5;padding-left:18px;margin:4px 0">${R.items.map(item).join("")}</ul>` +
+    (R.more ? `<p style="font-size:13px;margin:6px 0"><b>More providers:</b> ${item(R.more).replace(/^<li>|<\/li>$/g, "")}</p>` : "") +
+    (R.rule ? `<p style="font-size:13px;margin:6px 0"><b>Who qualifies:</b> ${item(R.rule).replace(/^<li>|<\/li>$/g, "")}</p>` : "");
+}
 function drawFoot() {
   let h = "";
   const fns = D.footnotes || [];
@@ -270,7 +279,7 @@ async function start() {
   sel.innerHTML = D.measures.map(m => `<option value="${m.id}">${esc(m.label)}${m.optional ? " (optional)" : ""}</option>`).join("");
   sel.value = LP.state.measure = D.default;
   $("#tlist").innerHTML = D.order.map(g => `<option value="${esc(D.tracts[g].n)}">`).join("");
-  drawFoot(); wireMap(); drawCards(); D.charts.forEach(drawChart);
+  drawResources(); drawFoot(); wireMap(); drawCards(); D.charts.forEach(drawChart);
   if (D.measures.length) drawMap(); else $("#mapsec").style.display = "none";  // small pages have no tract map
   document.dispatchEvent(new Event("lp-ready"));
 }

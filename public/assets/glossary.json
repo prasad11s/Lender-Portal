@@ -1045,25 +1045,36 @@
   "domain": "Arts and Culture"
  },
  {
-  "metric": "legal_share_pct",
-  "plain_name": "Legal workers (share)",
-  "one_line_meaning": "Out of every 100 employed residents 16 and over: how many work in legal jobs such as lawyers, judges, paralegals and legal assistants.",
-  "how_to_read": "Compare the county, Syracuse City and the suburbs with New York State and the U.S. figure.",
-  "example": "In Onondaga County, 1.2 out of every 100 employed residents; New York State 1.9; U.S. 1.2.",
-  "caveat": "It does not show how many people can get legal help; see poverty on the Income page for need.",
-  "source": "ACS 5-year C24010",
+  "metric": "likely_eligible_share_pct",
+  "plain_name": "People likely to qualify for free civil legal aid (share)",
+  "one_line_meaning": "Out of every 100 people whose poverty status is known: how many have income below 125% of the federal poverty line, the usual limit for free civil legal aid.",
+  "how_to_read": "Higher means more people who are likely to need or qualify for free legal help. It does not count who uses legal services.",
+  "example": "In Onondaga County, 17.7 out of every 100 people; Syracuse City 35.8, the suburbs 10.3.",
+  "caveat": "Providers set their own limits. Small survey samples in many tracts.",
+  "source": "ACS 5-year C17002; limit from lsc.gov",
   "source_year": "2020 to 2024",
-  "domain": "Legal Services"
+  "domain": "Access to Legal Help"
  },
  {
-  "metric": "legal_workers",
-  "plain_name": "Legal workers (number)",
-  "one_line_meaning": "The estimated number of employed residents 16 and over in these jobs.",
-  "how_to_read": "A count with a margin of error; small numbers are use with care.",
-  "example": "In Onondaga County, about 2,776 residents.",
-  "caveat": "It does not show how many people can get legal help; see poverty on the Income page for need.",
-  "source": "ACS 5-year C24010",
+  "metric": "limited_english_households_pct",
+  "plain_name": "Limited English speaking households (share)",
+  "one_line_meaning": "Out of every 100 households: how many have no one 14 or older who speaks English only or very well.",
+  "how_to_read": "Higher means more households that may need help in another language.",
+  "example": "In Onondaga County, 2.5 out of every 100 households.",
+  "caveat": "Tract figures are all use with care.",
+  "source": "ACS 5-year C16002",
   "source_year": "2020 to 2024",
-  "domain": "Legal Services"
+  "domain": "Access to Legal Help"
+ },
+ {
+  "metric": "disability_pct",
+  "plain_name": "People with a disability (share)",
+  "one_line_meaning": "Out of every 100 people not living in institutions: how many have at least one of six types of difficulty.",
+  "how_to_read": "Higher means more people with a disability. Same number as on the Disability page.",
+  "example": "In Onondaga County, 14.0 out of every 100 people.",
+  "caveat": "Does not count people in institutions such as nursing homes or prisons.",
+  "source": "ACS 5-year C18108",
+  "source_year": "2020 to 2024",
+  "domain": "Access to Legal Help"
  }
 ]

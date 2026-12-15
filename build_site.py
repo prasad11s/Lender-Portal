@@ -31,7 +31,7 @@ PAGES = [
     ("veterans", "veterans", "Veterans in Onondaga County", "Veterans", "Veterans summary.docx"),
     ("labor-entrepreneurship", "labor_entrepreneurship", "Work and business ownership in Onondaga County", "Labor and Entrepreneurship", "Labor and Entrepreneurship summary.docx"),
     ("arts-culture", "arts_culture", "Arts and culture jobs in Onondaga County", "Arts and Culture", "Arts and Culture summary.docx"),
-    ("legal-services", "legal_services", "Legal jobs in Onondaga County", "Legal Services", "Legal Services summary.docx"),
+    ("legal-services", "legal_services", "Access to legal help in Onondaga County", "Access to Legal Help", "Access to Legal Help summary.docx"),
 ]
 AREA_ORDER = ["Syracuse City", "Suburban", "County"]
 AREA_LABEL = {"Syracuse City": "Syracuse City", "Suburban": "Suburbs", "County": "Whole county"}
@@ -274,16 +274,39 @@ def charts_for(domain):
         vw["care"] = [[r.category, r.area] for r in li.itertuples() if r.cv_flag == "use with care"]
         c.append({"id": "industry", "title": "What industries people work in, 2020 to 2024", "sub": "Share of workers 16 and over, biggest industry first. Bars marked * are use with care.", "views": [vw],
                   "section": "Private sector"})
-    elif domain in ("arts_culture", "legal_services"):
+    elif domain == "arts_culture":
         cp = read(domain, "compare")
         colors = {"County": AREA_COLOR["County"], "Syracuse City": AREA_COLOR["Syracuse City"], "Suburban": AREA_COLOR["Suburban"], "New York": "#707780", "United States": "#42145F"}
-        lab = {"arts_culture": "Arts, design, entertainment, sports and media workers", "legal_services": "Legal workers (lawyers, judges, paralegals and assistants)"}[domain]
+        lab = "Arts, design, entertainment, sports and media workers"
         segs = [{"id": r.place, "label": r.place_label, "color": colors[r.place]} for r in cp.itertuples()]
         data = [{"a": "*", "r": "share", "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in cp.itertuples()]
         view = {"id": "cmp", "label": lab, "kind": "group", "fmt": "pct", "byArea": False, "rows": [{"id": "share", "label": "Share of workers"}], "segs": segs, "data": data,
                 "care": [["share", r.place] for r in cp.itertuples() if r.cv_flag == "use with care"]}
         c.append({"id": "compare", "title": lab + ": how Onondaga County compares", "sub": "Out of every 100 employed residents 16 and over, 2020 to 2024.", "views": [view],
                   "note": "Tract counts are too small to map: most tracts have fewer than 30 such workers. Workers are counted where they live, not where their job is."})
+    elif domain == "legal_services":
+        NOTE = "These figures show who is likely to need or qualify for free legal help. They do not count who uses legal services."
+        lr = read(domain, "long_income_ratio")
+        v = stack_by_area(lr, label="Income compared with the poverty line")
+        for sg in v["segs"]:
+            sg["color"] = {"Under 50% of the poverty line": "#FF431B", "50% to 99%": "#F76900", "100% to 124%": "#FF8E00", "125% to 149%": "#2B72D7", "150% to 184%": "#203299", "185% to 199%": "#000E54", "200% and over": "#ADB3B8"}.get(sg["id"], sg["color"])
+        ar = read(domain, "areas").set_index("area")
+        a1, a2 = float(ar.loc["Syracuse City", "likely_eligible_share_pct"]), float(ar.loc["Suburban", "likely_eligible_share_pct"])
+        v["dec"] = 1  # one decimal inside the bars
+        v["caption"] = f"People below 125% of the poverty line: {a1:.1f}% in Syracuse City vs {a2:.1f}% in the suburbs, a gap of {abs(a1 - a2):.1f} percentage points."
+        c.append({"id": "ratio", "title": "Income compared with the poverty line, 2020 to 2024", "sub": "Each bar adds up to 100% of people whose poverty status is known. The first three groups (reds and oranges) are below 125% of the poverty line.", "views": [v],
+                  "note": NOTE})
+        cp = read(domain, "compare")
+        colors = {"County": AREA_COLOR["County"], "Syracuse City": AREA_COLOR["Syracuse City"], "Suburban": AREA_COLOR["Suburban"], "New York": "#707780", "United States": "#42145F"}
+        pl = cp.drop_duplicates("place").sort_values("sort_order")
+        segs = [{"id": r.place, "label": r.place_label, "color": colors[r.place]} for r in pl.itertuples()]
+        ms = cp.drop_duplicates("measure").sort_values("measure_sort")
+        short = {"likely_eligible_share_pct": "People below 125% of the poverty line", "limited_english_households_pct": "Limited English speaking households", "disability_pct": "People with a disability"}
+        rows = [{"id": r.measure, "label": short[r.measure]} for r in ms.itertuples()]
+        data = [{"a": "*", "r": r.measure, "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in cp.itertuples()]
+        view = {"id": "cmp", "label": "Comparison", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": segs, "data": data,
+                "care": [[r.measure, r.place] for r in cp.itertuples() if r.cv_flag == "use with care"]}
+        c.append({"id": "compare", "title": "How Onondaga County compares with New York State and the U.S.", "sub": "Share of people (or households), 2020 to 2024. Bars marked * are use with care.", "views": [view]})
     # captions for views live on view; move chart-level caption to every view
     for ch in c:
         cap = ch.pop("caption", None)
@@ -494,6 +517,9 @@ def main():
             for cc in cards:
                 if cc["id"] in ("private_sector_share_pct", "education_health_share_pct"):
                     cc["section"] = "Private sector"
+        if folder == "legal_services":  # one decimal everywhere on this page
+            for cc in cards:
+                cc["dec"] = 1
         if (FINAL / folder / f"{folder}_map_measures.csv").exists():
             measures, tracts, order = tracts_and_measures(folder)
         else:  # small pages: no tract map
@@ -514,6 +540,9 @@ def main():
             "summary": f"../assets/summaries/{slug}-summary.docx" if has_docx else None,
             "glossary_keys": [g["metric"] for g in gl if g["domain"] == dom_label],
         }
+        rp = FINAL / folder / f"{folder}_resources.json"
+        if rp.exists():
+            data["resources"] = json.loads(rp.read_text(encoding="utf8"))
         outdir = OUT / slug
         outdir.mkdir(exist_ok=True)
         (outdir / "data.json").write_text(json.dumps(soften(data), ensure_ascii=False, separators=(",", ":")), encoding="utf8")

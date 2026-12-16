@@ -55,18 +55,31 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
     } else if (dom === "legal_services") {
       const dis = Object.fromEntries(csv(path.join(PIPE, "3_data_final", "disability", "disability_areas.csv")).map(r => [r.area, r]));
       for (const [a] of AREAS) ok(pct(dis[a].disability_pct, 1) === pct(ar[a].disability_pct, 1), `${a}: disability card ${pct(ar[a].disability_pct, 1)} equals the Disability page figure`);
-      ok(D.m === 5 && D.map !== "none", "tract map present with 5 measures"); ok(D.ch === 3, "three charts (poverty bands, comparison, law offices)");
-      ok(D.sec === 2 && (await pg.textContent("#sec2title")) === "Reaching legal help", "Reaching legal help section shows the no-vehicle and distance cards");
+      ok(D.m === 5 && D.map !== "none", "tract map present with 5 measures"); ok(D.ch === 3, "three charts (two income limits, poverty by race, limited English by language)");
+      ok(D.sec === 2 && (await pg.textContent("#sec2title")) === "Can people reach free legal help?", "reaching-help section shows the no-vehicle and distance cards");
       ok(await pg.locator("#msel").inputValue() === "likely_eligible_share_pct", "map defaults to the likely eligible share");
       const rkb = await pg.evaluate(() => Object.fromEntries(LP.data.measures.map(m => [m.id, m.rankable])));
       ok(rkb.likely_eligible_share_pct === true && rkb.disability_pct === true && rkb.limited_english_households_pct === false, "ranking only where reliable (eligible yes, disability yes, limited English no)");
       const mm = fin(dom, "map_measures").filter(x => x.measure === "likely_eligible_share_pct" && x.rank_eligible === "1").sort((a, b) => +a.rank_high - +b.rank_high);
       const tb = await pg.evaluate(() => LP.tools.run("top_bottom", { measure: "likely_eligible_share_pct", n: 10 }));
       ok(tb.rankable === true && tb.highest.length === 10 && tb.lowest.length === 10 && tb.highest[0].tract === mm[0].census_tract.replace("Census Tract ", "") && mm.every(x => x.cv_flag === "ok"), `top 10 and bottom 10 only from ${mm.length} reliable tracts`);
-      const links = await pg.$$eval("#resources a", as => as.map(a => a.href)); ok(links.some(h => h.includes("lscny.org")) && links.some(h => h.includes("hiscocklegalaid.org")) && links.length >= 3, `provider list with ${links.length} links: ${links.join(", ")}`);
+      const links = await pg.$$eval("#resources a", as => as.map(a => a.href)); ok(links.some(h => h.includes("lscny.org")) && links.some(h => h.includes("hlalaw.org")) && links.length >= 3, `provider list with ${links.length} links: ${links.join(", ")}`);
       const body = await pg.textContent("body"); ok(body.includes("These figures show who is likely to need or qualify for free legal help. They do not count who uses legal services."), "page carries the 'likely to need or qualify' note");
       const kt = await pg.textContent("#kpis"); ok(!/\d\.\d\d%/.test(kt) && /About \d+\.\d out of every 100/.test(kt), "cards show one decimal everywhere");
-      const sg = await pg.$$eval("#chart-ratio .seg", els => els.map(e => e.textContent).filter(Boolean)); ok(sg.length > 3 && sg.every(t => /^\d+\.\d%$/.test(t)), `bar labels show one decimal (${sg.slice(0, 3).join(", ")})`);
+      const order = await pg.$$eval("#kpis, #sec2, #mapsec, #resources", els => els.map(e => e.id)); ok(JSON.stringify(order) === JSON.stringify(["kpis", "sec2", "mapsec", "resources"]), `page order: who may need help, reaching help, map, where to go (${order.join(" > ")})`);
+      const cids = await pg.evaluate(() => LP.data.charts.map(c => c.id)); ok(JSON.stringify(cids) === JSON.stringify(["limits", "race", "language"]), `charts: ${cids.join(", ")} (no compare chart, no law-office chart)`);
+      const lim = fin(dom, "income_limits"), vals = await pg.evaluate(() => Object.fromEntries(LP.data.charts[0].views[0].data.map(d => [d.r + "|" + d.s, d.v])));
+      ok(lim.every(r => Math.abs(vals[r.limit_id + "|" + r.area] - +r.share_pct) < 1e-4), "income-limit bars equal the CSV (6 values)");
+      const rcs = fin(dom, "race_poverty").filter(r => ["County", "Syracuse City", "Suburban"].includes(r.place)), rv = await pg.evaluate(() => LP.data.charts[1].views[0].data.map(d => [d.r, d.s, d.v]));
+      ok(rv.length === 9 && rcs.every(r => Math.abs(rv.find(x => x[0] === r.group && x[1] === r.place)[2] - +r.share_pct) < 1e-4), "race bars equal the CSV (3 groups x city, suburbs, county; no state or U.S. bars)");
+      const rtxt = await pg.textContent("#chart-race"); ok(rtxt.includes("poverty line itself (100%), not 125%") && rtxt.includes("White (not Hispanic)") && rtxt.includes("Black (any ethnicity)") && rtxt.includes("Hispanic or Latino") && (await pg.$$eval("#chart-race .gv", e => e.filter(x => x.textContent.includes("*")).length)) === 2, "race chart names the 100% line, uses the agreed labels and flags 2 use-with-care bars");
+      const pins = await pg.$$eval("#mapsvg .pin", els => els.map(e => [+e.getAttribute("cx"), +e.getAttribute("cy")])); ok(pins.length === 2 && pins.every(p => p[0] > 0 && p[0] < 369 && p[1] > 0 && p[1] < 400), `2 pins inside the map (${pins.map(p => p.map(v => v.toFixed(0)).join(",")).join(" | ")})`);
+      ok(((await pg.textContent("#mlegend")).includes("Free legal aid office")), "map legend has 'Free legal aid office'");
+      await pg.hover("#mapsvg .pin >> nth=0", { force: true }); const ptx = await pg.textContent("#tip"); ok(ptx.includes("Legal Services of Central New York") && ptx.includes("221 South Warren Street"), `pin hover shows name and address (${ptx.slice(0, 80)})`);
+      const ctip = await pg.$$eval(".card", els => els.slice(0, 4).map(e => e.title)); ok(ctip.every(t => t.includes("New York State: ") && t.includes("United States: ")), "first 4 cards' hover text has the New York and U.S. figures");
+      const rtxt2 = await pg.textContent("#resources"); ok(["221 South Warren Street", "351 South Warren Street", "(315) 703-6500", "(315) 422-8191", "Could not verify", "266 private law offices with about 1,886 staff (BLS, 2024); most serve paying clients."].every(t => rtxt2.includes(t)), "resources list shows both offices with address, phone, unverified notes and the private law office sentence");
+      ok(!(await pg.textContent("body")).includes("law offices per 10,000"), "no law-offices-per-10,000 chart");
+      const gj = await pg.evaluate(() => LP.data.points.length); ok(gj === 2, "data.json has 2 points");
     } else {
       ok(D.m === 0 && D.map === "none", "no tract map (section hidden)"); ok(D.ch === 2, "two charts (comparison, arts places)");
       ok((await pg.textContent("#charts")).includes("too small to map"), "page says tract counts are too small to map");

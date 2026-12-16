@@ -1,6 +1,6 @@
 # Playwright checks: new topic pages (15 Dec 2026)
 
-52 passed, 0 failed.
+63 passed, 0 failed.
 
 ## labor-entrepreneurship
 - Pass | opens with no console errors 
@@ -45,15 +45,26 @@
 - Pass | Syracuse City: disability card 16.8% equals the Disability page figure
 - Pass | Suburban: disability card 12.7% equals the Disability page figure
 - Pass | tract map present with 5 measures
-- Pass | three charts (poverty bands, comparison, law offices)
-- Pass | Reaching legal help section shows the no-vehicle and distance cards
+- Pass | three charts (two income limits, poverty by race, limited English by language)
+- Pass | reaching-help section shows the no-vehicle and distance cards
 - Pass | map defaults to the likely eligible share
 - Pass | ranking only where reliable (eligible yes, disability yes, limited English no)
 - Pass | top 10 and bottom 10 only from 72 reliable tracts
-- Pass | provider list with 4 links: https://www.lscny.org/, https://www.hiscocklegalaid.org/, https://www.lawhelpny.org/, https://www.lsc.gov/about-lsc/what-legal-aid/how-we-work
+- Pass | provider list with 6 links: https://www.lscny.org/, tel:3157036500, https://www.hlalaw.org/, tel:3154228191, https://www.lawhelpny.org/, https://www.lsc.gov/about-lsc/what-legal-aid/how-we-work
 - Pass | page carries the 'likely to need or qualify' note
 - Pass | cards show one decimal everywhere
-- Pass | bar labels show one decimal (16.0%, 12.8%, 7.1%)
+- Pass | page order: who may need help, reaching help, map, where to go (kpis > sec2 > mapsec > resources)
+- Pass | charts: limits, race, language (no compare chart, no law-office chart)
+- Pass | income-limit bars equal the CSV (6 values)
+- Pass | race bars equal the CSV (3 groups x city, suburbs, county; no state or U.S. bars)
+- Pass | race chart names the 100% line, uses the agreed labels and flags 2 use-with-care bars
+- Pass | 2 pins inside the map (211,178 | 211,180)
+- Pass | map legend has 'Free legal aid office'
+- Pass | pin hover shows name and address (Free legal aid officeLegal Services of Central New York221 South Warren Street, )
+- Pass | first 4 cards' hover text has the New York and U.S. figures
+- Pass | resources list shows both offices with address, phone, unverified notes and the private law office sentence
+- Pass | no law-offices-per-10,000 chart
+- Pass | data.json has 2 points
 - Pass | assistant tool get_area_values reads the first card from data.json
 - Pass | glossary has 3 entries for this page
 - Pass | assistant answer uses the page data: "People below 125% of the poverty line out of every 100 people (%) (ACS 5-year 2024 (2020 to 2024)): Whole coun"

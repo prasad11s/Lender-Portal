@@ -296,37 +296,34 @@ def charts_for(domain):
                   "note": "Source: U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages (private, including nonprofits). Places run by government (for example county parks or public libraries) and places with no paid staff are not counted."})
     elif domain == "legal_services":
         NOTE = "These figures show who is likely to need or qualify for free legal help. They do not count who uses legal services."
-        lr = read(domain, "long_income_ratio")
-        v = stack_by_area(lr, label="Income compared with the poverty line")
-        for sg in v["segs"]:
-            sg["color"] = {"Under 50% of the poverty line": "#FF431B", "50% to 99%": "#F76900", "100% to 124%": "#FF8E00", "125% to 149%": "#2B72D7", "150% to 184%": "#203299", "185% to 199%": "#000E54", "200% and over": "#ADB3B8"}.get(sg["id"], sg["color"])
-        ar = read(domain, "areas").set_index("area")
-        a1, a2 = float(ar.loc["Syracuse City", "likely_eligible_share_pct"]), float(ar.loc["Suburban", "likely_eligible_share_pct"])
-        v["dec"] = 1  # one decimal inside the bars
-        v["caption"] = f"People below 125% of the poverty line: {a1:.1f}% in Syracuse City vs {a2:.1f}% in the suburbs, a gap of {abs(a1 - a2):.1f} percentage points."
-        c.append({"id": "ratio", "title": "Income compared with the poverty line, 2020 to 2024", "sub": "Each bar adds up to 100% of people whose poverty status is known. The first three groups (reds and oranges) are below 125% of the poverty line.", "views": [v],
-                  "note": NOTE})
-        cp = read(domain, "compare")
-        colors = {"County": AREA_COLOR["County"], "Syracuse City": AREA_COLOR["Syracuse City"], "Suburban": AREA_COLOR["Suburban"], "New York": "#707780", "United States": "#42145F"}
-        pl = cp.drop_duplicates("place").sort_values("sort_order")
-        segs = [{"id": r.place, "label": r.place_label, "color": colors[r.place]} for r in pl.itertuples()]
-        ms = cp.drop_duplicates("measure").sort_values("measure_sort")
-        short = {"likely_eligible_share_pct": "People below 125% of the poverty line", "limited_english_households_pct": "Limited English speaking households", "disability_pct": "People with a disability", "no_vehicle_households_pct": "Households with no vehicle"}
-        rows = [{"id": r.measure, "label": short[r.measure]} for r in ms.itertuples()]
-        data = [{"a": "*", "r": r.measure, "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in cp.itertuples()]
-        view = {"id": "cmp", "label": "Comparison", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": segs, "data": data,
-                "care": [[r.measure, r.place] for r in cp.itertuples() if r.cv_flag == "use with care"]}
-        c.append({"id": "compare", "title": "How Onondaga County compares with New York State and the U.S.", "sub": "Share of people (or households), 2020 to 2024. Bars marked * are use with care.", "views": [view]})
-        pv = read(domain, "providers").set_index("area")
-        segs = [{"id": "Onondaga County NY", "label": "Onondaga County", "color": AREA_COLOR["County"]}, {"id": "United States", "label": "United States", "color": "#42145F"}]
-        rows = [{"id": "est", "label": "Law offices"}, {"id": "emp", "label": "People working in law offices"}]
-        data = [{"a": "*", "r": rid, "s": ar_, "v": r6(pv.loc[ar_, col]), "m": None} for rid, col in (("est", "establishments_per_10k"), ("emp", "employment_per_10k")) for ar_ in ("Onondaga County NY", "United States")]
-        co = pv.loc["Onondaga County NY"]
-        view = {"id": "prov", "label": "Law offices", "kind": "group", "fmt": "num", "byArea": False, "rows": rows, "segs": segs, "data": data,
-                "caption": f"Onondaga County has {int(co.establishments)} law offices with about {int(co.employment):,} people working in them (2024)."}
-        c.append({"id": "providers", "title": "Who provides legal services: law offices per 10,000 residents", "sub": "Business locations with paid staff, 2024 yearly average. County only: these counts are not published for tracts or for the city.", "views": [view],
-                  "note": "Source: U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages, offices of lawyers (private, including nonprofits such as legal aid societies). Courts and government lawyers are not included.",
-                  "section": "Reaching legal help"})
+        areas_ = [("Syracuse City", "Syracuse City"), ("Suburban", "Suburbs"), ("County", "Whole county")]
+        asegs = [{"id": a_, "label": l_, "color": AREA_COLOR[a_]} for a_, l_ in areas_]
+        # 1. who may need help: two income limits
+        li = read(domain, "income_limits")
+        rows = [{"id": r.limit_id, "label": f"{r.limit_label} ({r.limit_note})"} for r in li.drop_duplicates("limit_id").itertuples()]
+        data = [{"a": "*", "r": r.limit_id, "s": r.area, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in li.itertuples()]
+        view = {"id": "limits", "label": "Income limits", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": asegs, "data": data,
+                "care": [[r.limit_id, r.area] for r in li.itertuples() if r.cv_flag == "use with care"]}
+        cap = " ".join(f"{lab}: " + ", ".join(f"{r.area_label} {r.share_pct:.1f}% (plus or minus {r.moe:.1f}), about {int(round(r.count)):,} of {int(round(r.base)):,} people" for r in li[li.limit_id == lid].sort_values("area_sort").itertuples()) + "." for lid, lab in (("below125", "Below 125%"), ("below200", "Below 200%")))
+        c.append({"id": "limits", "title": "How many people could qualify under two income limits, 2020 to 2024", "sub": "Share of people whose poverty status is known. Below 125% is the Legal Services Corporation limit; below 200% is a higher limit some providers use. Hover a bar for the likely range and the counts.", "views": [view],
+                  "caption": cap, "note": NOTE})
+        # 1b. poverty by race and ethnicity (poverty line itself, not 125%)
+        rp = read(domain, "race_poverty")
+        rp = rp[rp.place.isin(["Syracuse City", "Suburban", "County"])]
+        rows = [{"id": r.group, "label": r.group_label} for r in rp.drop_duplicates("group").sort_values("group_sort").itertuples()]
+        data = [{"a": "*", "r": r.group, "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in rp.itertuples()]
+        view = {"id": "race", "label": "Poverty by race and ethnicity", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": asegs, "data": data,
+                "care": [[r.group, r.place] for r in rp.itertuples() if r.cv_flag == "use with care"]}
+        c.append({"id": "race", "title": "People below the poverty line, by race and ethnicity, 2020 to 2024", "sub": "This chart uses the poverty line itself (100%), not 125%, because the Census Bureau does not publish 125% by race. Share of people in each group whose poverty status is known. Bars marked * are use with care: small survey sample, so the true value could be well above or below.", "views": [view]})
+        # 1c. limited English households by language
+        lh = read(domain, "language_households")
+        rows = [{"id": r.language, "label": r.language_label} for r in lh.drop_duplicates("language").sort_values("language_sort").itertuples()]
+        data = [{"a": "*", "r": r.language, "s": r.area, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in lh.itertuples()]
+        view = {"id": "language", "label": "Language spoken", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": asegs, "data": data,
+                "care": [[r.language, r.area] for r in lh.itertuples() if r.cv_flag == "use with care"]}
+        co = lh[lh.area == "County"].sort_values("language_sort")
+        c.append({"id": "language", "title": "Limited English households, by language spoken, 2020 to 2024", "sub": "Share of all households. A household is limited English speaking when no one aged 14 or older speaks English only or speaks English very well. Bars marked * are use with care.", "views": [view],
+                  "caption": "Limited English households in the whole county: " + "; ".join(f"{r.language_label} {int(round(r.count)):,}" for r in co.itertuples()) + "."})
     # captions for views live on view; move chart-level caption to every view
     for ch in c:
         cap = ch.pop("caption", None)
@@ -558,6 +555,11 @@ def main():
             "summary": f"../assets/summaries/{slug}-summary.docx" if has_docx else None,
             "glossary_keys": [g["metric"] for g in gl if g["domain"] == dom_label],
         }
+        pp = FINAL / folder / f"{folder}_points.csv"  # optional map pins (only the legal page has this file)
+        if pp.exists():
+            pdf = pd.read_csv(pp)
+            data["points"] = [{"name": r.name, "address": r.address, "lat": float(r.lat), "lon": float(r.lon)} for r in pdf.itertuples()]
+            data["heads"] = {"top": "Who may need free legal help?"}
         rp = FINAL / folder / f"{folder}_resources.json"
         if rp.exists():
             data["resources"] = json.loads(rp.read_text(encoding="utf8"))

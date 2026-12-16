@@ -9,7 +9,7 @@ const AREA_LABEL = { County: "Whole county", "Syracuse City": "Syracuse City", S
 const AREA_KEY = { County: "county", "Syracuse City": "city", Suburban: "sub" };
 const COLORS = ["#E4E9F5", "#B4C1E6", "#7C93D4", "#2F4EA8", "#000E54"];
 const LP = window.LP = { state: { area: "County", sel: {}, measure: null, hit: null }, hooks: {} };
-let D, PATHS = {}, CITYLINE = "";
+let D, PATHS = {}, CITYLINE = "", PROJ = null;
 
 /* ---------- formatting ---------- */
 const num = x => Math.round(x).toLocaleString("en-US");
@@ -38,6 +38,7 @@ function buildPaths(geo) {
   const s = Math.min(W / ((x1 - x0) * k), H / (y1 - y0)) * 0.97;
   const ox = (W - (x1 - x0) * k * s) / 2, oy = (H - (y1 - y0) * s) / 2;
   const P = c => [ox + (c[0] - x0) * k * s, oy + (y1 - c[1]) * s];
+  PROJ = P;
   const edges = {};
   geo.features.forEach(f => {
     const g = f.properties.geoid, t = D.tracts[g];
@@ -174,6 +175,18 @@ function tipText(g, ms) {
   return s;
 }
 LP.tipText = tipText;
+/* Optional map pins (data.json "points": name, address, lat, lon). Only the Access to legal help page has them. Same projection as the tracts. */
+const pinXY = p => PROJ([p.lon, p.lat]);
+function pinsSvg() {
+  if (!D.points || !D.points.length) return "";
+  return `<g class="pins">` + D.points.map((p, i) => { const xy = pinXY(p); return `<circle class="pin" data-i="${i}" cx="${xy[0].toFixed(1)}" cy="${xy[1].toFixed(1)}" r="4.5" tabindex="0" aria-label="${esc("Free legal aid office: " + p.name + ", " + p.address)}"></circle>`; }).join("") + `</g>`;
+}
+function pinTip(i) {
+  const xy = pinXY(D.points[i]);
+  const near = D.points.filter(p => { const q = pinXY(p); return Math.hypot(q[0] - xy[0], q[1] - xy[1]) < 8; });
+  return "<b>Free legal aid office</b>" + near.map(p => `<br>${esc(p.name)}<br>${esc(p.address)}`).join("<br>");
+}
+LP.pinTip = pinTip;
 function drawMap() {
   const ms = LP.state.measure, a = LP.state.area, m = meas(ms), unit = m.unit;
   const ids = D.order.filter(g => inArea(g, a));
@@ -181,7 +194,7 @@ function drawMap() {
   const b = breaks(ids.map(val), unit);
   const svg = $("#mapsvg");
   if (!svg.dataset.built) {
-    svg.innerHTML = D.order.map(g => `<path class="tp" data-g="${g}" d="${PATHS[g]}"></path>`).join("") + `<path class="cityline" d="${CITYLINE}"></path>`;
+    svg.innerHTML = D.order.map(g => `<path class="tp" data-g="${g}" d="${PATHS[g]}"></path>`).join("") + `<path class="cityline" d="${CITYLINE}"></path>` + pinsSvg();
     svg.dataset.built = 1;
   }
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -198,7 +211,7 @@ function drawMap() {
   $("#maptitle").textContent = m.label.replace(/\s*\(%.*?\)\s*$/, "").replace(/\s*\(%\)\s*$/, "") + " by census tract, " + AREA_LABEL[a].toLowerCase() + (m.year ? ", " + m.year.replace(/^ACS 5-year \d{4} \((.*)\)$/, "$1").replace(/^2020 Census.*/, "2020 Census") : "");
   const cnt = k => ids.filter(g => val(g) != null && cls(val(g), b) === k).length;
   const rng = [`Lowest fifth: under ${rtxt(b[0], unit)}`, `${rtxt(b[0], unit)} to ${rtxt(b[1], unit)}`, `${rtxt(b[1], unit)} to ${rtxt(b[2], unit)}`, `${rtxt(b[2], unit)} to ${rtxt(b[3], unit)}`, `Highest fifth: ${rtxt(b[3], unit)} or more`];
-  $("#mlegend").innerHTML = `<b>Tracts split into five equal groups, lowest to highest</b>` + rng.map((r, k) => `<div class="ml"><i style="background:${COLORS[k]}"></i>${r} <span class="muted">(${cnt(k)} tracts)</span></div>`).join("") + `<div class="ml"><i style="background:#ddd"></i>No figure <span class="muted">(${ids.filter(g => val(g) == null).length})</span></div>`;
+  $("#mlegend").innerHTML = `<b>Tracts split into five equal groups, lowest to highest</b>` + rng.map((r, k) => `<div class="ml"><i style="background:${COLORS[k]}"></i>${r} <span class="muted">(${cnt(k)} tracts)</span></div>`).join("") + `<div class="ml"><i style="background:#ddd"></i>No figure <span class="muted">(${ids.filter(g => val(g) == null).length})</span></div>` + (D.points && D.points.length ? `<div class="ml"><i class="pinkey"></i>Free legal aid office</div>` : "");
   const wc = ids.filter(g => (D.tracts[g].v[ms] || [])[2] === 1).length;
   $("#carenote").textContent = m.has_moe ? `${wc} of ${ids.length} tracts have small survey samples, so their numbers are less certain (shown paler). Hover a tract for details.` : "No likely range is published for this measure; small tracts can be far off. Hover for details.";
   drawRank(ids, ms, m, a);
@@ -233,12 +246,14 @@ function find(scroll) {
 function wireMap() {
   const svg = $("#mapsvg"), tip = $("#tip");
   svg.addEventListener("mousemove", e => {
-    const p = e.target.closest(".tp"); if (!p) { tip.style.display = "none"; return; }
+    const pin = e.target.closest(".pin"), p = e.target.closest(".tp"); if (!p && !pin) { tip.style.display = "none"; return; }
     const r = $("#mapbox").getBoundingClientRect();
-    tip.innerHTML = tipText(p.dataset.g, LP.state.measure); tip.style.display = "block";
+    tip.innerHTML = pin ? pinTip(+pin.dataset.i) : tipText(p.dataset.g, LP.state.measure); tip.style.display = "block";
     tip.style.left = Math.min(e.clientX - r.left + 12, r.width - 230) + "px"; tip.style.top = Math.min(e.clientY - r.top + 12, r.height - 100) + "px";
   });
   svg.addEventListener("mouseleave", () => tip.style.display = "none");
+  svg.addEventListener("focusin", e => { const pin = e.target.closest && e.target.closest(".pin"); if (pin) { tip.innerHTML = pinTip(+pin.dataset.i); tip.style.display = "block"; tip.style.left = "12px"; tip.style.top = "12px"; } });
+  svg.addEventListener("focusout", () => tip.style.display = "none");
   svg.addEventListener("click", e => { const p = e.target.closest(".tp"); if (p) { $("#tsearch").value = D.tracts[p.dataset.g].n; find(); } });
   $("#msel").addEventListener("change", () => { LP.state.measure = $("#msel").value; drawMap(); });
   $("#tsearch").addEventListener("input", () => find());
@@ -251,6 +266,16 @@ function drawResources() {
   let box = document.getElementById("resources");
   if (!box) { box = document.createElement("section"); box.id = "resources"; $("#foot").parentNode.insertBefore(box, $("#foot")); }
   const item = x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>: ${esc(x.help)}</li>`;
+  const row = (k, v) => v ? `<div class="rrow"><b>${k}</b> ${esc(v)}</div>` : "";
+  const office = x => `<div class="office"><h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a></h3>` + row("Address:", x.address) + `<div class="rrow"><b>Phone:</b> <a href="tel:${esc(x.phone.replace(/[^0-9]/g, ""))}">${esc(x.phone)}</a></div>` + row("Hours:", x.hours) + row("What it handles:", x.handles) + row("Who it serves:", x.serves) + row("How to ask for help:", x.how) +
+    (x.not_verified && x.not_verified.length ? `<div class="rrow unv"><b>Could not verify on its website:</b> ${x.not_verified.map(esc).join(" ")}</div>` : "") + `</div>`;
+  if (R.items.length && R.items[0].address) {
+    box.innerHTML = `<h2 class="sech">${esc(R.title)}</h2><p class="muted" style="font-size:12px;margin:2px 0 6px">${esc(R.intro)}</p>${R.items.map(office).join("")}` +
+      (R.private_note ? `<p style="font-size:13px;margin:8px 0">${esc(R.private_note)}</p>` : "") +
+      (R.more ? `<p style="font-size:13px;margin:6px 0"><b>More providers:</b> ${item(R.more).replace(/^<li>|<\/li>$/g, "")}</p>` : "") +
+      (R.rule ? `<p style="font-size:13px;margin:6px 0"><b>Who qualifies:</b> ${item(R.rule).replace(/^<li>|<\/li>$/g, "")}</p>` : "");
+    return;
+  }
   box.innerHTML = `<h2>${esc(R.title)}</h2><p class="muted" style="font-size:12px;margin:2px 0 6px">${esc(R.intro)}</p><ul style="font-size:13px;line-height:1.5;padding-left:18px;margin:4px 0">${R.items.map(item).join("")}</ul>` +
     (R.more ? `<p style="font-size:13px;margin:6px 0"><b>More providers:</b> ${item(R.more).replace(/^<li>|<\/li>$/g, "")}</p>` : "") +
     (R.rule ? `<p style="font-size:13px;margin:6px 0"><b>Who qualifies:</b> ${item(R.rule).replace(/^<li>|<\/li>$/g, "")}</p>` : "");
@@ -281,6 +306,10 @@ async function start() {
   sel.innerHTML = D.measures.map(m => `<option value="${m.id}">${esc(m.label)}${m.optional ? " (optional)" : ""}</option>`).join("");
   sel.value = LP.state.measure = D.default;
   $("#tlist").innerHTML = D.order.map(g => `<option value="${esc(D.tracts[g].n)}">`).join("");
+  if (D.points && D.points.length) {  // this page answers three questions in order: who may need help, can they reach it (cards, then map), where to go
+    $("#mapsec").parentNode.insertBefore($("#sec2"), $("#mapsec"));
+    const h = document.createElement("h2"); h.className = "sech"; h.textContent = D.heads && D.heads.top || "Who may need free legal help?"; $("#kpis").parentNode.insertBefore(h, $("#kpis"));
+  }
   drawResources(); drawFoot(); wireMap(); drawCards(); D.charts.forEach(drawChart);
   if (D.measures.length) drawMap(); else $("#mapsec").style.display = "none";  // small pages have no tract map
   document.dispatchEvent(new Event("lp-ready"));

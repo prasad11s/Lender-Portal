@@ -88,3 +88,12 @@ h2{font-size:15px;color:var(--navy);margin:18px 0 4px}
 .askfoot{font-size:10.5px;color:var(--grey);margin-top:6px}
 
 .sech{font-size:16px;margin-top:24px;border-top:1px solid var(--line);padding-top:10px}
+
+/* map pins and the office list (Access to legal help page only) */
+.pin{fill:#F76900;stroke:#fff;stroke-width:1.6;cursor:pointer}
+.pin:focus{outline:none;stroke:#000E54;stroke-width:2.2}
+.ml i.pinkey{border-radius:50%;background:#F76900;border:1.5px solid #fff;box-shadow:0 0 0 1px #888;width:9px;height:9px}
+.office{border:1px solid var(--line);padding:8px 12px;margin:8px 0}
+.office h3{font-size:15px;margin:0 0 4px}
+.rrow{font-size:13px;line-height:1.5;margin:3px 0}
+.rrow.unv{color:#555;font-size:12px}

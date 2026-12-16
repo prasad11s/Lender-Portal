@@ -1,6 +1,6 @@
 # Playwright checks: new topic pages (15 Dec 2026)
 
-63 passed, 0 failed.
+66 passed, 0 failed.
 
 ## labor-entrepreneurship
 - Pass | opens with no console errors 
@@ -58,6 +58,9 @@
 - Pass | income-limit bars equal the CSV (6 values)
 - Pass | race bars equal the CSV (3 groups x city, suburbs, county; no state or U.S. bars)
 - Pass | race chart names the 100% line, uses the agreed labels and flags 2 use-with-care bars
+- Pass | race chart: new title, minimum caption first, then the 100% vs 125% note
+- Pass | language chart: 4 groups, county and city only, bars = share of limited English households (CSV)
+- Pass | language chart: new title, interpreter caption, counts, no Suburbs
 - Pass | 2 pins inside the map (211,178 | 211,180)
 - Pass | map legend has 'Free legal aid office'
 - Pass | pin hover shows name and address (Free legal aid officeLegal Services of Central New York221 South Warren Street, )

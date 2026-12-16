@@ -1,5 +1,5 @@
 # Playwright results
-Run: 2026-12-16T17:20:40.450Z
+Run: 2026-12-16T19:18:20.234Z
 
 - Card values: 120 of 120 (card x area) match the Power BI checklists
 - Tool checks: 276 passed, 0 failed

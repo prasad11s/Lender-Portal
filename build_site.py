@@ -314,16 +314,18 @@ def charts_for(domain):
         data = [{"a": "*", "r": r.group, "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in rp.itertuples()]
         view = {"id": "race", "label": "Poverty by race and ethnicity", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": asegs, "data": data,
                 "care": [[r.group, r.place] for r in rp.itertuples() if r.cv_flag == "use with care"]}
-        c.append({"id": "race", "title": "People below the poverty line, by race and ethnicity, 2020 to 2024", "sub": "This chart uses the poverty line itself (100%), not 125%, because the Census Bureau does not publish 125% by race. Share of people in each group whose poverty status is known. Bars marked * are use with care: small survey sample, so the true value could be well above or below.", "views": [view]})
-        # 1c. limited English households by language
+        c.append({"id": "race", "title": "Who qualifies for free legal aid on income alone, by race and ethnicity, 2020 to 2024", "caption": "Everyone below the poverty line is also under the 125% limit for free civil legal aid, so these shares are a minimum.", "sub": "This chart uses the poverty line itself (100%), not 125%, because the Census Bureau does not publish 125% by race. Share of people in each group whose poverty status is known. Bars marked * are use with care: small survey sample, so the true value could be well above or below.", "views": [view]})
+        # 1c. which languages limited-English households speak (county and city only)
         lh = read(domain, "language_households")
+        lh = lh[lh.area.isin(["County", "Syracuse City"])]
+        lsegs = [{"id": "County", "label": "Whole county", "color": AREA_COLOR["County"]}, {"id": "Syracuse City", "label": "Syracuse City", "color": AREA_COLOR["Syracuse City"]}]
         rows = [{"id": r.language, "label": r.language_label} for r in lh.drop_duplicates("language").sort_values("language_sort").itertuples()]
-        data = [{"a": "*", "r": r.language, "s": r.area, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in lh.itertuples()]
-        view = {"id": "language", "label": "Language spoken", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": asegs, "data": data,
-                "care": [[r.language, r.area] for r in lh.itertuples() if r.cv_flag == "use with care"]}
-        co = lh[lh.area == "County"].sort_values("language_sort")
-        c.append({"id": "language", "title": "Limited English households, by language spoken, 2020 to 2024", "sub": "Share of all households. A household is limited English speaking when no one aged 14 or older speaks English only or speaks English very well. Bars marked * are use with care.", "views": [view],
-                  "caption": "Limited English households in the whole county: " + "; ".join(f"{r.language_label} {int(round(r.count)):,}" for r in co.itertuples()) + "."})
+        data = [{"a": "*", "r": r.language, "s": r.area, "v": r6(r.share_of_lep_pct), "m": r6(r.share_of_lep_moe), "c": r6(r.count), "b": r6(r.lep_total)} for r in lh.itertuples()]
+        view = {"id": "language", "label": "Language spoken", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": lsegs, "data": data,
+                "care": [[r.language, r.area] for r in lh.itertuples() if r.share_of_lep_cv_flag == "use with care"]}
+        cnts = " ".join(f"{lab}: " + "; ".join(f"{r.language_label} {int(round(r.count)):,}" for r in lh[lh.area == ar_].sort_values("language_sort").itertuples()) + f" (total {int(round(lh[lh.area == ar_].lep_total.iloc[0])):,} households)." for ar_, lab in (("County", "Whole county"), ("Syracuse City", "Syracuse City")))
+        c.append({"id": "language", "title": "Which languages limited-English households speak, 2020 to 2024", "sub": "Each bar is that language group's share of all limited-English households (hover for the likely range and the number of households). A household is limited English speaking when no one aged 14 or older speaks English only or speaks English very well. Bars marked * are use with care.", "views": [view],
+                  "caption": "Shows which languages legal help may need interpreters or translated forms for. " + cnts})
     # captions for views live on view; move chart-level caption to every view
     for ch in c:
         cap = ch.pop("caption", None)

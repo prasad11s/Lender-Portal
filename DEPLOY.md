@@ -35,7 +35,7 @@ Site configuration > Environment variables > Add a variable. Names are exact:
 | LLM_MODEL | the main model name |
 | LLM_API_KEY | your key (tick **Contains secret values**) |
 | LLM_FALLBACK_MODEL | optional second model used when the first fails or is rate limited |
-| ALLOWED_ORIGIN | your Netlify address, e.g. `https://lender-dashboards.netlify.app` (add your custom domain after a comma if you have one). Use the Netlify address, not the WordPress address: the page runs inside the iframe and calls the function from the Netlify address. |
+| ALLOWED_ORIGIN | your Netlify address, e.g. `https://your-site.netlify.app` (add your custom domain after a comma if you have one). Use the Netlify address, not the WordPress address: the page runs inside the iframe and calls the function from the Netlify address. |
 | DAILY_LIMIT | `15` (questions per visitor per day) |
 | MAX_TOKENS | `400` |
 

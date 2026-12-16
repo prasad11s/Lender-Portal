@@ -1,6 +1,6 @@
 # Embed snippets
 
-Replace `<site>` with your Netlify address (for example `lender-dashboards.netlify.app`) or your custom domain. Paste one snippet into a WordPress "Custom HTML" block.
+Replace `<site>` with your Netlify address (for example `your-site.netlify.app`) or your custom domain. Paste one snippet into a WordPress "Custom HTML" block.
 
 Each page is 725 px wide at its best, so the iframe is `width="100%"`; a height of 2000 shows the whole page including the assistant.
 

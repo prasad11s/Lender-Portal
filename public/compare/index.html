@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connecting the topics</title>
+<link rel="stylesheet" href="../assets/page.css">
+<style>
+.dotsvg{display:block;width:100%;height:auto;margin-top:6px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.dotsvg .gl{stroke:#EEF0F2}.dotsvg .ax{stroke:#707780}.dotsvg text{font-size:11px;fill:#333;font-family:inherit}
+.dotsvg circle.dot{cursor:pointer}
+.claim{font-size:14px;line-height:1.5;margin:10px 0 2px;padding:8px 10px;background:var(--soft);border-left:4px solid var(--navy)}
+.caveat{font-size:12px;color:#333;margin:2px 0 6px}
+.dlegend{font-size:11px;margin:6px 0}.dlegend span{margin-right:14px;white-space:nowrap}
+.dlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;box-sizing:border-box}
+.hlist{font-size:13px;line-height:1.6;margin:4px 0}
+#mapwrap .tp{stroke:#fff;stroke-width:.5}
+</style>
+</head><body>
+<div class="page" id="page" data-slug="compare">
+  <noscript>This page needs JavaScript.</noscript>
+  <h1 id="h1">Connecting the topics</h1>
+  <div class="sub" id="sub"></div>
+  <p class="caveat">Pick two measures to see how they line up across the county's census tracts. This shows which measures tend to move together. It does not show what causes what.</p>
+  <div class="row2">
+    <div><div class="slhead">First measure (across the bottom)</div><select id="xsel" class="realsel" aria-label="First measure"></select></div>
+    <div><div class="slhead">Second measure (up the side)</div><select id="ysel" class="realsel" aria-label="Second measure"></select></div>
+  </div>
+  <div class="claim" id="claim" aria-live="polite"></div>
+  <div class="caveat" id="margnote"></div>
+  <h2 id="dottitle"></h2>
+  <div class="dlegend" id="dlegend"></div>
+  <div id="dotbox" style="position:relative">
+    <svg id="dotsvg" class="dotsvg" viewBox="0 0 693 420" role="img" aria-label="Dot chart of census tracts"></svg>
+    <div class="tip" id="dtip" style="display:none"></div>
+  </div>
+  <div class="ylab" id="dotnote"></div>
+  <section id="hardsec">
+    <h2 id="hardtitle">Harder on both</h2>
+    <div class="hlist" id="hardlist"></div>
+    <div class="mapbox" id="mapwrap">
+      <svg id="mapsvg" width="369" height="400" viewBox="0 0 369 400" role="img" aria-label="Map of census tracts, highlighting tracts that are in the hardest fifth on both measures"></svg>
+      <div class="mlegend" id="mlegend"></div>
+      <div class="tip" id="tip" style="display:none"></div>
+    </div>
+  </section>
+  <div class="foot" id="foot"></div>
+</div>
+<script src="compare.js"></script>
+</body></html>

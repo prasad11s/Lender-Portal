@@ -88,3 +88,10 @@ Each page is 725 px wide at its best, so the iframe is `width="100%"`; a height 
 ```html
 <iframe src="https://<site>/legal-services/" width="100%" height="3600" style="border:0" title="Access to legal help dashboard" loading="lazy"></iframe>
 ```
+
+## Connecting the topics
+
+```html
+<iframe src="https://<site>/compare/" width="100%" height="1700" style="border:0" title="Connecting the topics" loading="lazy"></iframe>
+```
+Height 1700 fits the page (about 1,550 px with a short "harder on both" list; raise it if a long list of tracts makes the page taller). This page has no assistant box.

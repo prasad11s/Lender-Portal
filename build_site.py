@@ -517,6 +517,30 @@ def build_glossary():
     return rows
 
 
+# ---------------------------------------------------------------- cross-topic page (public/compare/): data only; the page itself is hand-written
+def build_compare():
+    cd = FINAL / "cross_topic"
+    meta = json.loads((cd / "measures.json").read_text(encoding="utf8"))
+    T = pd.read_csv(cd / "cross_topic_tracts.csv", dtype={"geoid": str})
+    P = pd.read_csv(cd / "cross_topic_pairs.csv")
+    H = pd.read_csv(cd / "cross_topic_harder_on_both.csv", dtype=str)
+    code = {"ok": 0, "use with care": 1, "no margin": 2, "no value": 3}
+    ms = meta["measures"]
+    tracts = {}
+    for r in T.to_dict("records"):
+        v = {m["id"]: [r6(r[m["id"]]), r6(r[m["id"] + "_moe"]), code[r[m["id"] + "_status"]], int(r[m["id"] + "_usable"])] for m in ms}
+        tracts[r["geoid"]] = {"n": re.sub(r"^Census Tract\s*", "", r["census_tract"]), "a": "city" if r["syracuse_label"] == "Syracuse City" else "sub", "gq": int(r["gq_rank_excluded"]), "v": v}
+    pairs = {f"{r.x}|{r.y}": [int(r.n), r6(r.spearman_rho), r6(r.pearson_r), r.strength, r.sentence] for r in P.itertuples()}
+    harder = {f"{r.x}|{r.y}": (r.geoids.split(";") if isinstance(r.geoids, str) else []) for r in H.itertuples()}
+    data = {"title": "Connecting the topics", "measures": [{"id": m["id"], "label": m["label"], "short": m["short"], "unit": m["unit"], "dir": m["harder_direction"], "page": m["source_page"], "pageName": m["source_page_name"],
+                                                       "year": m["year"], "hasMargin": m["has_margin"], "cut": r6(m["hardest_fifth_cutoff"]) if m["hardest_fifth_cutoff"] is not None else None, "usable": m["usable_tracts"]} for m in ms],
+            "tracts": tracts, "order": list(T.geoid), "pairs": pairs, "harder": harder, "minTracts": meta["min_tracts"]}
+    out = OUT / "compare"
+    out.mkdir(exist_ok=True)
+    (out / "data.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf8")
+    print(f"compare: {len(ms)} measures, {len(pairs)} pairs, {len(tracts)} tracts")
+
+
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
     (ASSETS / "summaries").mkdir(exist_ok=True)
@@ -571,6 +595,7 @@ def main():
         html = tpl.replace("{{TITLE}}", title).replace("{{DOMAIN}}", dom_label).replace("{{SLUG}}", slug)
         (outdir / "index.html").write_text(html, encoding="utf8")
         print(f"{slug}: {len(cards)} cards, {len(data['charts'])} charts, {len(measures)} map measures, {len(tracts)} tracts")
+    build_compare()
 
 
 if __name__ == "__main__":

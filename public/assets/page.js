@@ -17,6 +17,8 @@ function fmt(v, unit) {
   if (v == null) return "not available";
   if (unit === "usd") return "$" + num(v);
   if (unit === "min") return v.toFixed(1) + " minutes";
+  if (unit === "mi") return v.toFixed(1) + " miles";
+  if (unit === "num") return v.toFixed(1);
   return v.toFixed(1) + "%";
 }
 /* A margin of error shown as a likely range: value plus or minus margin, kept inside 0 and 100 for shares. */
@@ -64,7 +66,7 @@ function breaks(vals, unit) {
   return [.2, .4, .6, .8].map(q => { const v = s[Math.floor(q * (s.length - 1))]; return unit === "usd" ? Math.round(v / 100) * 100 : Math.round(v * 10) / 10; });
 }
 const cls = (v, b) => { let i = 0; while (i < 4 && v > b[i]) i++; return i; };
-const rtxt = (v, unit) => unit === "usd" ? "$" + num(v) : unit === "min" ? v + " min" : v + "%";
+const rtxt = (v, unit) => unit === "usd" ? "$" + num(v) : unit === "min" ? v + " min" : unit === "mi" ? v + " mi" : v + "%";
 LP.breaks = breaks; LP.cls = cls; LP.COLORS = COLORS;
 const meas = id => D.measures.find(m => m.id === id);
 LP.measure = meas;
@@ -113,7 +115,7 @@ function drawChart(ch) {
   const v = viewFor(ch), a = LP.state.area, fm = v.fmt;
   const rows = v.rows, data = v.data.filter(d => d.a === "*" || d.a === a);
   const get = (r, s) => data.find(d => d.r === r && d.s === s);
-  const unit = fm === "usd" ? "usd" : "pct";
+  const unit = fm === "usd" ? "usd" : fm === "num" ? "num" : "pct";
   let h = `<h2>${esc(ch.title)}${v.byArea ? " <span class='muted' style='font-weight:400'>(" + AREA_LABEL[a].toLowerCase() + ")</span>" : ""}</h2>`;
   if (ch.axes) h += ch.axes.map(ax => `<div class="tiles axis2" data-ax="${ax.key}">${ax.options.map(o => `<button type="button" data-o="${esc(o.id)}" aria-pressed="${LP.state.sel[ch.id][ax.key] === o.id}">${esc(o.label)}</button>`).join("")}</div>`).join("");
   if (v.kind === "stack" || v.segs.length > 1) h += `<div class="legend">${v.segs.map(s => `<span class="lg"><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join("")}</div>`;

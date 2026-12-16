@@ -20,7 +20,7 @@ ASSETS = OUT / "assets"
 # slug, final-data folder, page title, subtitle, working folder, summary docx
 PAGES = [
     ("demographics", "demographics", "Who lives in Onondaga County", "Demographics", "Demographics summary.docx"),
-    ("income", "income", "Household income in Onondaga County", "Income", "Income summary.docx"),
+    ("income", "income", "Household Income in Onondaga County", "Income", "Income summary.docx"),
     ("housing", "housing", "Housing in Onondaga County", "Housing", "Housing summary.docx"),
     ("employment", "employment", "Work and getting to work in Onondaga County", "Employment", "Employment summary.docx"),
     ("education", "education", "Education in Onondaga County", "Education", "Education summary.docx"),
@@ -30,7 +30,7 @@ PAGES = [
     ("language", "language", "Languages spoken in Onondaga County", "Language", "Language summary.docx"),
     ("veterans", "veterans", "Veterans in Onondaga County", "Veterans", "Veterans summary.docx"),
     ("labor-entrepreneurship", "labor_entrepreneurship", "Work and business ownership in Onondaga County", "Labor and Entrepreneurship", "Labor and Entrepreneurship summary.docx"),
-    ("arts-culture", "arts_culture", "Arts and culture jobs in Onondaga County", "Arts and Culture", "Arts and Culture summary.docx"),
+    ("arts-culture", "arts_culture", "Arts and culture in Onondaga County", "Arts and Culture", "Arts and Culture summary.docx"),
     ("legal-services", "legal_services", "Access to legal help in Onondaga County", "Access to Legal Help", "Access to Legal Help summary.docx"),
 ]
 AREA_ORDER = ["Syracuse City", "Suburban", "County"]
@@ -284,6 +284,16 @@ def charts_for(domain):
                 "care": [["share", r.place] for r in cp.itertuples() if r.cv_flag == "use with care"]}
         c.append({"id": "compare", "title": lab + ": how Onondaga County compares", "sub": "Out of every 100 employed residents 16 and over, 2020 to 2024.", "views": [view],
                   "note": "Tract counts are too small to map: most tracts have fewer than 30 such workers. Workers are counted where they live, not where their job is."})
+        pl = read(domain, "places")
+        segs = [{"id": "Onondaga County NY", "label": "Onondaga County", "color": AREA_COLOR["County"]}, {"id": "United States", "label": "United States", "color": "#42145F"}]
+        cats = pl.drop_duplicates("industry").sort_values("sort_order")
+        rows = [{"id": r.industry, "label": r.industry} for r in cats.itertuples()]
+        data = [{"a": "*", "r": r.industry, "s": r.area, "v": r6(r.establishments_per_100k), "m": None} for r in pl.itertuples()]
+        co = pl[pl.area == "Onondaga County NY"].sort_values("sort_order")
+        cap = "Onondaga County: " + ", ".join(f"{int(r.establishments)} {r.short}" for r in co.itertuples()) + " (2024)."
+        view = {"id": "places", "label": "Arts places", "kind": "group", "fmt": "num", "byArea": False, "rows": rows, "segs": segs, "data": data, "caption": cap}
+        c.append({"id": "places", "title": "Arts and culture places per 100,000 residents", "sub": "Business locations with paid staff, 2024 yearly average. County only: these counts are not published for tracts or for the city.", "views": [view],
+                  "note": "Source: U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages (private, including nonprofits). Places run by government (for example county parks or public libraries) and places with no paid staff are not counted."})
     elif domain == "legal_services":
         NOTE = "These figures show who is likely to need or qualify for free legal help. They do not count who uses legal services."
         lr = read(domain, "long_income_ratio")
@@ -301,12 +311,22 @@ def charts_for(domain):
         pl = cp.drop_duplicates("place").sort_values("sort_order")
         segs = [{"id": r.place, "label": r.place_label, "color": colors[r.place]} for r in pl.itertuples()]
         ms = cp.drop_duplicates("measure").sort_values("measure_sort")
-        short = {"likely_eligible_share_pct": "People below 125% of the poverty line", "limited_english_households_pct": "Limited English speaking households", "disability_pct": "People with a disability"}
+        short = {"likely_eligible_share_pct": "People below 125% of the poverty line", "limited_english_households_pct": "Limited English speaking households", "disability_pct": "People with a disability", "no_vehicle_households_pct": "Households with no vehicle"}
         rows = [{"id": r.measure, "label": short[r.measure]} for r in ms.itertuples()]
         data = [{"a": "*", "r": r.measure, "s": r.place, "v": r6(r.share_pct), "m": r6(r.moe), "c": r6(r.count), "b": r6(r.base)} for r in cp.itertuples()]
         view = {"id": "cmp", "label": "Comparison", "kind": "group", "fmt": "pct", "byArea": False, "rows": rows, "segs": segs, "data": data,
                 "care": [[r.measure, r.place] for r in cp.itertuples() if r.cv_flag == "use with care"]}
         c.append({"id": "compare", "title": "How Onondaga County compares with New York State and the U.S.", "sub": "Share of people (or households), 2020 to 2024. Bars marked * are use with care.", "views": [view]})
+        pv = read(domain, "providers").set_index("area")
+        segs = [{"id": "Onondaga County NY", "label": "Onondaga County", "color": AREA_COLOR["County"]}, {"id": "United States", "label": "United States", "color": "#42145F"}]
+        rows = [{"id": "est", "label": "Law offices"}, {"id": "emp", "label": "People working in law offices"}]
+        data = [{"a": "*", "r": rid, "s": ar_, "v": r6(pv.loc[ar_, col]), "m": None} for rid, col in (("est", "establishments_per_10k"), ("emp", "employment_per_10k")) for ar_ in ("Onondaga County NY", "United States")]
+        co = pv.loc["Onondaga County NY"]
+        view = {"id": "prov", "label": "Law offices", "kind": "group", "fmt": "num", "byArea": False, "rows": rows, "segs": segs, "data": data,
+                "caption": f"Onondaga County has {int(co.establishments)} law offices with about {int(co.employment):,} people working in them (2024)."}
+        c.append({"id": "providers", "title": "Who provides legal services: law offices per 10,000 residents", "sub": "Business locations with paid staff, 2024 yearly average. County only: these counts are not published for tracts or for the city.", "views": [view],
+                  "note": "Source: U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages, offices of lawyers (private, including nonprofits such as legal aid societies). Courts and government lawyers are not included.",
+                  "section": "Reaching legal help"})
     # captions for views live on view; move chart-level caption to every view
     for ch in c:
         cap = ch.pop("caption", None)
@@ -415,7 +435,7 @@ def cards_for(domain):
 
 
 def measure_unit(mid):
-    return "usd" if mid.endswith("_usd") else "min" if mid.endswith("_min") else "pct"
+    return "usd" if mid.endswith("_usd") else "min" if mid.endswith("_min") else "mi" if mid.endswith("_mi") else "pct"
 
 
 def tracts_and_measures(domain):
@@ -507,12 +527,6 @@ def main():
     for slug, folder, title, dom_label, docx in PAGES:
         cards, k = cards_for(folder)
         charts = charts_for(folder)
-        if folder == "employment":  # cards 3 and 4 and the commute chart form the "Getting to work" block (build_guide.md)
-            for c in cards[2:]:
-                c["section"] = "Getting to work"
-            for ch in charts:
-                if ch["id"] == "commute":
-                    ch["section"] = "Getting to work"
         if folder == "labor_entrepreneurship":  # cards 5 and 6 and the industry chart form the "Private sector" section
             for cc in cards:
                 if cc["id"] in ("private_sector_share_pct", "education_health_share_pct"):
@@ -520,6 +534,10 @@ def main():
         if folder == "legal_services":  # one decimal everywhere on this page
             for cc in cards:
                 cc["dec"] = 1
+        for sec_name, ids_ in (k.get("sections") or {}).items():  # cards listed in kpi_spec "sections" sit under a second heading
+            for cc in cards:
+                if cc["id"] in ids_:
+                    cc["section"] = sec_name
         if (FINAL / folder / f"{folder}_map_measures.csv").exists():
             measures, tracts, order = tracts_and_measures(folder)
         else:  # small pages: no tract map

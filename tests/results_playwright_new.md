@@ -1,6 +1,6 @@
 # Playwright checks: new topic pages (15 Dec 2026)
 
-53 passed, 0 failed.
+52 passed, 0 failed.
 
 ## labor-entrepreneurship
 - Pass | opens with no console errors 
@@ -30,7 +30,7 @@
 - Pass | Syracuse City: card numbers 2.2% | 1,377 | 3.3% | 2.1% = CSV 2.2% | 1,377 | 3.3% | 2.1%
 - Pass | Suburbs: card numbers 2.0% | 3,247 | 3.3% | 2.1% = CSV 2.0% | 3,247 | 3.3% | 2.1%
 - Pass | no tract map (section hidden)
-- Pass | one comparison chart
+- Pass | two charts (comparison, arts places)
 - Pass | page says tract counts are too small to map
 - Pass | assistant tool get_area_values reads the first card from data.json
 - Pass | glossary has 2 entries for this page
@@ -38,14 +38,15 @@
 
 ## legal-services
 - Pass | opens with no console errors 
-- Pass | Whole county: card numbers 17.7% | 2.5% | 14.0% = CSV 17.7% | 2.5% | 14.0%
-- Pass | Syracuse City: card numbers 35.8% | 5.3% | 16.8% = CSV 35.8% | 5.3% | 16.8%
-- Pass | Suburbs: card numbers 10.3% | 1.3% | 12.7% = CSV 10.3% | 1.3% | 12.7%
+- Pass | Whole county: card numbers 17.7% | 2.5% | 14.0% | 12.0% | 6.0 miles = CSV 17.7% | 2.5% | 14.0% | 12.0% | 6.0 miles
+- Pass | Syracuse City: card numbers 35.8% | 5.3% | 16.8% | 25.7% | 1.8 miles = CSV 35.8% | 5.3% | 16.8% | 25.7% | 1.8 miles
+- Pass | Suburbs: card numbers 10.3% | 1.3% | 12.7% | 6.0% | 8.0 miles = CSV 10.3% | 1.3% | 12.7% | 6.0% | 8.0 miles
 - Pass | County: disability card 14.0% equals the Disability page figure
 - Pass | Syracuse City: disability card 16.8% equals the Disability page figure
 - Pass | Suburban: disability card 12.7% equals the Disability page figure
-- Pass | tract map present with 3 measures
-- Pass | two charts (poverty bands, comparison)
+- Pass | tract map present with 5 measures
+- Pass | three charts (poverty bands, comparison, law offices)
+- Pass | Reaching legal help section shows the no-vehicle and distance cards
 - Pass | map defaults to the likely eligible share
 - Pass | ranking only where reliable (eligible yes, disability yes, limited English no)
 - Pass | top 10 and bottom 10 only from 72 reliable tracts
@@ -56,10 +57,6 @@
 - Pass | assistant tool get_area_values reads the first card from data.json
 - Pass | glossary has 3 entries for this page
 - Pass | assistant answer uses the page data: "People below 125% of the poverty line out of every 100 people (%) (ACS 5-year 2024 (2020 to 2024)): Whole coun"
-
-## community-impact-stories
-- Pass | opens with no console errors
-- Pass | 3 story cards
 
 ## volunteerism
 - Pass | opens with no console errors

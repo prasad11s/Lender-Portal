@@ -178,13 +178,12 @@ const norm = s => String(s).replace(/\s+/g, " ").trim().toLowerCase();
     await pg.hover("#mapsvg .tp >> nth=3", { force: true }); const tip = await pg.$eval("#tip", e => e.innerText);
     ck(!/plus or minus/.test(tip), "map hover has no 'plus or minus'");
     await pg.close();
-    // Employment: "More below" line, Getting to work cards, group chart buttons
+    // Employment: one block (16 Dec 2026: Prasad asked for one section), group chart buttons
     const ep = await br.newPage({ viewport: { width: 725, height: 900 } });
     await ep.goto(`${srv.base}/employment/`); await ep.waitForSelector(".card"); await ep.waitForSelector("#chart-groups .tiles");
-    ck((await ep.$eval("#morebelow", e => e.textContent)) === "More below: Getting to work", "Employment shows 'More below: Getting to work' under the top cards");
-    ck(await ep.$$eval("#kpis .card", e => e.length) === 2, "Employment top row has 2 cards");
-    const s2 = await ep.$$eval("#kpis2 .card .lab", e => e.map(x => x.textContent));
-    ck(s2.length === 2 && await ep.isVisible("#sec2") && /Getting to work/.test(await ep.textContent("#sec2title")), "Getting to work section shows cards 3 and 4: " + s2.join(" / "));
+    ck((await ep.$eval("#morebelow", e => e.textContent)) === "", "Employment has no 'More below' line");
+    ck(await ep.$$eval("#kpis .card", e => e.length) === 4, "Employment top row has all 4 cards");
+    ck(!(await ep.isVisible("#sec2")), "Employment has no second section");
     const sets = await ep.$$eval('#chart-groups .tiles[data-ax="set"] button', b => b.map(x => x.dataset.o));
     const meass = await ep.$$eval('#chart-groups .tiles[data-ax="meas"] button', b => b.map(x => x.dataset.o));
     for (let ai = 0; ai < 3; ai++) {

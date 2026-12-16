@@ -1,5 +1,5 @@
 # Playwright results
-Run: 2026-12-15T22:51:26.865Z
+Run: 2026-12-16T15:51:24.882Z
 
 - Card values: 120 of 120 (card x area) match the Power BI checklists
 - Tool checks: 276 passed, 0 failed
@@ -92,7 +92,7 @@ Run: 2026-12-15T22:51:26.865Z
 - ok: map legend title and fifth labels
 - ok: care note wording
 - ok: map hover has no 'plus or minus'
-- ok: Employment shows 'More below: Getting to work' under the top cards
-- ok: Employment top row has 2 cards
-- ok: Getting to work section shows cards 3 and 4: Workers with no vehicle at home / Workers who take public transit or walk
+- ok: Employment has no 'More below' line
+- ok: Employment top row has all 4 cards
+- ok: Employment has no second section
 - Employment group chart buttons: 36 of 36 combinations right (3 areas x 4 sets x 2 measures, plus 12 differ-checks)

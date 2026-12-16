@@ -65,12 +65,6 @@ Each page is 725 px wide at its best, so the iframe is `width="100%"`; a height 
 ```
 
 
-## Community impact stories
-
-```html
-<iframe src="https://<site>/community-impact-stories/" width="100%" height="1400" style="border:0" title="Community impact stories" loading="lazy"></iframe>
-```
-
 ## Volunteering
 
 ```html

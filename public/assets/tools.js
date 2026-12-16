@@ -15,6 +15,8 @@
     if (unit === "usd") return "$" + num(v);
     if (unit === "min") return v.toFixed(1) + " minutes";
     if (unit === "count") return num(v);
+    if (unit === "mi") return v.toFixed(1) + " miles";
+    if (unit === "num") return v.toFixed(1);
     return v.toFixed(1) + "%";
   }
   // A margin of error as a likely range (same wording as the page hovers).
@@ -40,7 +42,7 @@
       add({ id: m.id, label: m.label, year: m.year, unit: m.unit, map: true, rankable: m.rankable, has_moe: m.has_moe, source: "map", values });
     });
     D.cards.forEach(c => {
-      const unit = /\$/.test(c.values.County.d) ? "usd" : /%/.test(c.values.County.d) ? "pct" : /minute/.test(c.values.County.d) ? "min" : "count";
+      const unit = /\$/.test(c.values.County.d) ? "usd" : /%/.test(c.values.County.d) ? "pct" : /minute/.test(c.values.County.d) ? "min" : /miles/.test(c.values.County.d) ? "mi" : "count";
       const values = {};
       AREAS.forEach(a => {
         const x = c.values[a];
@@ -54,7 +56,7 @@
     D.charts.forEach(ch => ch.views.forEach(v => {
       const measLabel = v.sel && v.sel.meas ? ((ch.axes || []).find(x => x.key === "meas") || { options: [] }).options.find(o => o.id === v.sel.meas) : null;
       const prefix = (measLabel ? measLabel.label + ", " : "") + v.label;
-      const unit = v.fmt === "usd" ? "usd" : "pct";
+      const unit = v.fmt === "usd" ? "usd" : v.fmt === "num" ? "num" : "pct";
       const mk = (name, getter) => {
         const values = {};
         AREAS.forEach(a => { const d = getter(a); if (d && d.v != null) values[a] = { v: d.v, moe: d.m, text: fmt(d.v, unit), moe_text: rangeTxt(d.v, d.m, unit), extra: d.c != null && unit === "pct" && d.b != null ? num(d.c) + " of " + num(d.b) : null }; });

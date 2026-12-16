@@ -26,7 +26,7 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
       const li = fin(dom, "long_industry");
       for (const [a] of AREAS) exp[a] = [pct(ar[a].self_employed_share_pct, 1), pct(ar[a].private_company_share_pct, 1), pct(ar[a].nonprofit_share_pct, 1), pct(ar[a].government_share_pct, 1), pct(ar[a].private_sector_share_pct, 1), pct(li.find(r => r.area === a && r.category.startsWith("Education"))?.share_pct, 1)];
     } else if (dom === "legal_services") {
-      for (const [a] of AREAS) exp[a] = [pct(ar[a].likely_eligible_share_pct, 1), pct(ar[a].limited_english_households_pct, 1), pct(ar[a].disability_pct, 1)];
+      for (const [a] of AREAS) exp[a] = [pct(ar[a].likely_eligible_share_pct, 1), pct(ar[a].limited_english_households_pct, 1), pct(ar[a].disability_pct, 1), pct(ar[a].no_vehicle_households_pct, 1), (+ar[a].miles_to_legal_aid_mi).toFixed(1) + " miles"];
     } else {
       const cp = Object.fromEntries(fin(dom, "compare").map(r => [r.place, r])); const nd = x => (+x >= 1 ? 1 : 2);
       for (const [a] of AREAS) exp[a] = [pct(cp[a].share_pct, nd(cp[a].share_pct)), Math.round(+cp[a].count).toLocaleString("en-US"), pct(cp["New York"].share_pct, nd(cp["New York"].share_pct)), pct(cp["United States"].share_pct, nd(cp["United States"].share_pct))];
@@ -55,7 +55,8 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
     } else if (dom === "legal_services") {
       const dis = Object.fromEntries(csv(path.join(PIPE, "3_data_final", "disability", "disability_areas.csv")).map(r => [r.area, r]));
       for (const [a] of AREAS) ok(pct(dis[a].disability_pct, 1) === pct(ar[a].disability_pct, 1), `${a}: disability card ${pct(ar[a].disability_pct, 1)} equals the Disability page figure`);
-      ok(D.m === 3 && D.map !== "none", "tract map present with 3 measures"); ok(D.ch === 2, "two charts (poverty bands, comparison)");
+      ok(D.m === 5 && D.map !== "none", "tract map present with 5 measures"); ok(D.ch === 3, "three charts (poverty bands, comparison, law offices)");
+      ok(D.sec === 2 && (await pg.textContent("#sec2title")) === "Reaching legal help", "Reaching legal help section shows the no-vehicle and distance cards");
       ok(await pg.locator("#msel").inputValue() === "likely_eligible_share_pct", "map defaults to the likely eligible share");
       const rkb = await pg.evaluate(() => Object.fromEntries(LP.data.measures.map(m => [m.id, m.rankable])));
       ok(rkb.likely_eligible_share_pct === true && rkb.disability_pct === true && rkb.limited_english_households_pct === false, "ranking only where reliable (eligible yes, disability yes, limited English no)");
@@ -67,7 +68,7 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
       const kt = await pg.textContent("#kpis"); ok(!/\d\.\d\d%/.test(kt) && /About \d+\.\d out of every 100/.test(kt), "cards show one decimal everywhere");
       const sg = await pg.$$eval("#chart-ratio .seg", els => els.map(e => e.textContent).filter(Boolean)); ok(sg.length > 3 && sg.every(t => /^\d+\.\d%$/.test(t)), `bar labels show one decimal (${sg.slice(0, 3).join(", ")})`);
     } else {
-      ok(D.m === 0 && D.map === "none", "no tract map (section hidden)"); ok(D.ch === 1, "one comparison chart");
+      ok(D.m === 0 && D.map === "none", "no tract map (section hidden)"); ok(D.ch === 2, "two charts (comparison, arts places)");
       ok((await pg.textContent("#charts")).includes("too small to map"), "page says tract counts are too small to map");
     }
     const av = await pg.evaluate(() => { const c = LP.data.cards[0]; return LP.tools.run("get_area_values", { measure: c.id }); });
@@ -80,11 +81,10 @@ const ok = (c, label) => { if (c) pass++; else { fails.push(label); } out.push(`
     const ans = await pg.textContent(".msg.a"); ok(/county/i.test(ans) && /\d/.test(ans), `assistant answer uses the page data: "${ans.slice(0, 110)}"`);
     await pg.close();
   }
-  for (const slug of ["community-impact-stories", "volunteerism"]) {
+  for (const slug of ["volunteerism"]) {
     const pg = await br.newPage({ viewport: { width: 725, height: 900 } }); const errs = []; pg.on("console", m => m.type() === "error" && errs.push(m.text())); pg.on("pageerror", e => errs.push(String(e)));
     await pg.goto(`${srv.base}/${slug}/`); await pg.waitForTimeout(400); out.push(`\n## ${slug}`); ok(errs.length === 0, "opens with no console errors");
-    if (slug === "community-impact-stories") ok(await pg.locator(".story").count() === 3, "3 story cards");
-    else ok(await pg.locator(".card").count() === 2 && (await pg.textContent("body")).includes("No local figures are published"), "2 U.S. cards and the 'No local figures are published' note");
+    ok(await pg.locator(".card").count() === 2 && (await pg.textContent("body")).includes("No local figures are published"), "2 U.S. cards and the 'No local figures are published' note");
     await pg.close();
   }
   await br.close(); srv.close();

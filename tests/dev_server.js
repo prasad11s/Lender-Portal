@@ -13,6 +13,18 @@ function mockLLM() {
         const send = msg => { r.writeHead(200, { "content-type": "application/json" }); r.end(JSON.stringify({ choices: [{ message: msg }] })); };
         if (j.model === "fail-model") { r.writeHead(500); return r.end("{}"); }
         const tc = (name, args) => ({ role: "assistant", content: null, tool_calls: [{ id: "call_" + Math.random().toString(36).slice(2, 8), type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+        const cmpPage = /Connecting the topics/.test((m[0] && m[0].content) || "");
+        if (cmpPage && last.role === "user") {   // fake model for the compare page: a show request calls show_pair, anything else calls get_link
+          const t = last.content.toLowerCase();
+          if (/show|\bvs\b/.test(t)) return send(tc("show_pair", { x: "no vehicle", y: "median household income" }));
+          return send(tc("get_link", { x: "median household income", y: "bachelor degree" }));
+        }
+        if (cmpPage && last.role === "tool") {
+          const out = JSON.parse(last.content);
+          if (out.action === "show_pair") return send({ role: "assistant", content: "The chart above now shows " + out.shown + "." });
+          if (out.page_sentence) return send({ role: "assistant", content: out.page_sentence });
+          return send({ role: "assistant", content: "I don't have that." });
+        }
         if (last.role === "user") {
           const t = last.content.toLowerCase();
           if (/\bmap\b|draw/.test(t)) return send(tc("make_chart", { kind: "map", measure: t.replace(/.*(map of|draw( a)?( map of)?)/, "") }));

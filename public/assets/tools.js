@@ -86,7 +86,94 @@
     return s;
   }
 
+  /* ---------------- "Connecting the topics" page (slug compare): its own seven tools ---------------- */
+  function createCompare(D, glossary) {
+    const MS = {}; D.measures.forEach(m => MS[m.id] = m);
+    const yr = y => String(y || "").replace(/^ACS 5-year \d{4} \((.*)\)$/, "$1");
+    const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const tractByNum = {}; D.order.forEach(g => { tractByNum[D.tracts[g].n] = g; });
+    const dirTxt = m => m.dir ? "harder end is " + m.dir + " values" : "none: it describes who lives in a tract, not a hardship";
+    const resolveM = q => {
+      if (!q) return null; const low = String(q).toLowerCase().trim();
+      if (MS[q]) return MS[q];
+      const ex = D.measures.find(m => m.label.toLowerCase() === low || m.short.toLowerCase() === low); if (ex) return ex;
+      const qw = words(q).map(stem); if (!qw.length) return null;
+      let best = null, bs = 0;
+      D.measures.forEach(m => {
+        const lw = new Set(words(m.short + " " + m.label + " " + m.id.replace(/_/g, " ")).map(stem));
+        let sc = 0; qw.forEach(w => { if (lw.has(w)) sc += 2; else if ([...lw].some(x => x.length > 3 && (x.startsWith(w) || w.startsWith(x)))) sc += 1; });
+        if (sc > bs) { bs = sc; best = m; }
+      });
+      return bs >= 2 ? best : null;
+    };
+    const unknown = q => ({ error: "I don't have that measure on this page.", tried: q, hint: "Call list_measures to see the 12 measures." });
+    const pairInfo = (X, Y) => {
+      const p = D.pairs[X.id + "|" + Y.id];
+      const years = X.year === Y.year ? null : { [X.short]: yr(X.year), [Y.short]: yr(Y.year) };
+      return { p, years };
+    };
+    const rangeOf = (v, m) => rangeTxt(v[0], v[1], m.unit);
+    const status = v => v[2] === 1 ? "yes, this figure comes from a small sample" : "no";
+    const extras = [
+      { k: "spearman rho correlation strength link move together", term: "Spearman rank correlation (rho)", meaning: "A number from -1 to +1 that says whether tracts that rank higher on one measure also rank higher (positive) or lower (negative) on the other. 0.6 or more is strong, 0.4 to 0.6 moderate, 0.2 to 0.4 weak, under 0.2 little or none.", caveat: "Moving together does not mean one causes the other." },
+      { k: "harder hardest fifth both", term: "Harder on both", meaning: "Tracts in the hardest fifth (the 20% of reliable tracts at the harder end) of both measures, for example the lowest income and the highest poverty. Measures that describe who lives in a tract (people of color, other language at home) have no harder end.", caveat: "Only tracts that are reliable on both measures are listed." },
+      { k: "use care small sample reliable margin hollow", term: "Use with care", meaning: "The survey margin of error is more than 30% of the value, or the value is 0. Such tracts are drawn hollow and left out of every statistic.", caveat: "Three measures (uninsured, no internet, other language at home) have no tract margins, so no tract could be flagged for them." },
+      { k: "group housing excluded dorms prisons", term: "Group housing tracts", meaning: "Tracts 43.01, 43.02 and 56.02, where half or more of residents live in group housing such as dorms or prisons, are left out of every statistic.", caveat: "" }
+    ];
+    const T = {
+      list_measures() {
+        return { page: "Connecting the topics", measures: D.measures.map(m => ({ id: m.id, label: m.label, unit: m.unit, harder_direction: dirTxt(m), source_page: m.pageName, year: yr(m.year), has_tract_margins: m.hasMargin, reliable_tracts: m.usable })), note: "Years differ: most measures are 2020 to 2024. Tracts that are use with care or mostly group housing are left out of statistics." };
+      },
+      get_link({ x, y }) {
+        const X = resolveM(x), Y = resolveM(y); if (!X) return unknown(x); if (!Y) return unknown(y);
+        if (X.id === Y.id) return { error: "Please pick two different measures." };
+        const { p, years } = pairInfo(X, Y);
+        const nm = [X, Y].filter(m => !m.hasMargin).map(m => m.short);
+        return { x: X.label, y: Y.label, years: { [X.short]: yr(X.year), [Y.short]: yr(Y.year) }, different_years: years ? "yes: the two measures come from different years" : "no", n_tracts: p[0], based_on_fewer_than_50_tracts: p[0] < 50, spearman_rho: p[1], pearson_r: p[2], strength: p[3], page_sentence: p[4],
+          no_tract_margins_for: nm.length ? nm : undefined, note: "Only tracts reliable on both measures are used. The measures move together; this does not show that one causes the other." };
+      },
+      tract_values({ tract, x, y }) {
+        const X = resolveM(x), Y = resolveM(y); if (!X) return unknown(x); if (!Y) return unknown(y);
+        const g = tractByNum[String(tract).trim().replace(/^(census\s+)?tract\s*/i, "")]; if (!g) return { error: "There is no census tract with that number on this page.", tract };
+        const t = D.tracts[g];
+        const one = m => { const v = t.v[m.id]; if (!v || v[0] == null) return { measure: m.label, year: yr(m.year), value: "no figure for this tract" }; return { measure: m.label, year: yr(m.year), value: fmt(v[0], m.unit), likely_range: rangeOf(v, m) || (v[2] === 2 ? "no tract margin is published for this measure" : "none published"), use_with_care: status(v), left_out_of_statistics: v[3] === 1 ? "no" : "yes" }; };
+        return { tract: t.n, area: t.a === "city" ? "Syracuse City" : "Suburbs", first: one(X), second: one(Y), group_housing: t.gq ? "Half or more of residents live in group housing; this tract is left out of every statistic." : undefined, note: "A use with care value is not used in any comparison on this page." };
+      },
+      harder_on_both({ x, y }) {
+        const X = resolveM(x), Y = resolveM(y); if (!X) return unknown(x); if (!Y) return unknown(y);
+        if (X.id === Y.id) return { error: "Please pick two different measures." };
+        if (!X.dir || !Y.dir) return { available: false, reason: "The " + [X, Y].filter(m => !m.dir).map(m => m.short).join(" and the ") + " describes who lives in a tract, not a hardship, so it has no harder end and there is no harder-on-both list." };
+        const g = D.harder[X.id + "|" + Y.id] || [], p = D.pairs[X.id + "|" + Y.id];
+        const ct = m => (m.dir === "lower" ? "at or below " : "at or above ") + fmt(m.cut, m.unit);
+        return { x: X.label, y: Y.label, years: { [X.short]: yr(X.year), [Y.short]: yr(Y.year) }, different_years: X.year === Y.year ? "no" : "yes", tracts_in_hardest_fifth_on_both: g.length, tracts: g.map(k => D.tracts[k].n), hardest_fifth_means: { [X.short]: ct(X), [Y.short]: ct(Y) }, tracts_reliable_on_both: p[0], based_on_fewer_than_50_tracts: p[0] < 50, note: "Only tracts reliable on both measures are listed." };
+      },
+      top_bottom({ measure, k }) {
+        const m = resolveM(measure); if (!m) return unknown(measure);
+        const kk = Math.max(1, Math.min(10, parseInt(k, 10) || 5));
+        const el = D.order.filter(g => { const v = D.tracts[g].v[m.id]; return v && v[3] === 1 && v[0] != null; }).sort((a, b) => D.tracts[b].v[m.id][0] - D.tracts[a].v[m.id][0]);
+        const row = g => { const t = D.tracts[g], v = t.v[m.id]; return { tract: t.n, area: t.a === "city" ? "Syracuse City" : "Suburbs", value: fmt(v[0], m.unit), likely_range: rangeOf(v, m) || undefined }; };
+        return { measure: m.label, year: yr(m.year), reliable_tracts_ranked: el.length, highest: el.slice(0, kk).map(row), lowest: el.slice(-kk).reverse().map(row), note: "Only tracts that are reliable (not use with care, not mostly group housing) are ranked." + (m.hasMargin ? "" : " This measure has no tract margins, so tracts are used as published.") };
+      },
+      show_pair({ x, y }) {
+        const X = resolveM(x), Y = resolveM(y); if (!X) return unknown(x); if (!Y) return unknown(y);
+        if (X.id === Y.id) return { error: "Please pick two different measures." };
+        const p = D.pairs[X.id + "|" + Y.id];
+        return { action: "show_pair", x: X.id, y: Y.id, shown: X.label + " (across the bottom) and " + Y.label + " (up the side)", n_tracts: p[0], note: "The dropdowns, chart, sentence and map above the chat now show this pair. Tell the visitor to look at the chart above." };
+      },
+      explain_term({ term }) {
+        const qw = words(term).map(stem); if (!qw.length) return { error: "No term given." };
+        let best = null, bs = 0;
+        extras.forEach(e => { const hay = new Set(words(e.k + " " + e.term).map(stem)); let sc = 0; qw.forEach(w => { if (hay.has(w)) sc += 2; }); if (sc > bs) { bs = sc; best = { term: e.term, meaning: e.meaning, caveat: e.caveat }; } });
+        (glossary || []).forEach(g => { const hay = new Set(words(g.plain_name + " " + g.metric.replace(/_/g, " ")).map(stem)); let sc = 0; qw.forEach(w => { if (hay.has(w)) sc += 2; }); if (sc > bs) { bs = sc; best = { term: g.plain_name, meaning: g.one_line_meaning, how_to_read: g.how_to_read, caveat: g.caveat, source_year: g.source_year, page: g.domain }; } });
+        if (!best || bs < 2) return { error: "I don't have a definition for that term." };
+        return best;
+      }
+    };
+    return { catalog: { list: D.measures, byId: MS }, run(name, args) { if (!T[name]) return { error: "Unknown tool." }; try { return T[name](args || {}); } catch (err) { return { error: "That lookup failed." }; } }, names: Object.keys(T) };
+  }
+
   function create(D, glossary) {
+    if (D && D.slug === "compare") return createCompare(D, glossary);
     const C = buildCatalog(D);
     const tractByNum = {};
     D.order.forEach(g => { tractByNum[D.tracts[g].n] = g; });

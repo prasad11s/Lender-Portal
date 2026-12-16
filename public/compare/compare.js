@@ -4,6 +4,7 @@
 (function () {
 "use strict";
 const $ = s => document.querySelector(s);
+window.LP = window.LP || { hooks: {}, state: {} };  // exists before assistant.js loads
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CITY = "#F76900", SUB = "#2B72D7", NAVY = "#000E54";
 let D, MS = {}, PATHS = {}, CITYLINE = "";
@@ -165,7 +166,8 @@ async function start() {
   $("#xsel").innerHTML = opts; $("#ysel").innerHTML = opts;
   $("#xsel").value = "median_household_income_usd"; $("#ysel").value = "bachelors_or_higher_pct";
   wire(); foot(); draw();
-  document.dispatchEvent(new Event("cmp-ready"));
+  Object.assign(window.LP, { data: D, showPair: (x, y) => { if (!MS[x] || !MS[y] || x === y) return; $("#xsel").value = x; $("#ysel").value = y; draw(); } });
+  document.dispatchEvent(new Event("lp-ready"));
 }
 start().catch(e => {
   const local = location.protocol === "file:";

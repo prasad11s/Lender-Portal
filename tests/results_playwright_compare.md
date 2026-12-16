@@ -1,10 +1,11 @@
 # Playwright checks: Connecting the topics (17 Dec 2026)
 
-22 passed, 0 failed.
+26 passed, 0 failed.
 - Pass | opens with no console errors 
 - Pass | two dropdowns with the 12 measures
 - Pass | default pair: median household income vs bachelor's degree or higher
-- Pass | no assistant on this page
+- Pass | "Ask about this page" assistant is on the page
+- Pass | page-specific suggestions and the 7 compare tools
 - Pass | sentence for the default pair: A strong link: tracts with higher median household income tend to have higher share of adults with a bachelor's degree o
 - Pass | n in the sentence (123) = tracts usable on both in the CSV (123)
 - Pass | 141 dots = tracts with both values (141)
@@ -21,5 +22,8 @@
 - Pass | pair with no tract margins says so
 - Pass | footnotes: years differ, survey margins, group housing, method
 - Pass | no causal wording on the page
+- Pass | chat answer carries the page sentence from the CSV (A strong link: tracts with higher median household income tend to have)
+- Pass | show_pair sets both dropdowns and the sentence updates to the CSV sentence
+- Pass | chart redrawn: 38 filled dots for the new pair
 - Pass | listed on the index page
-- Pass | page height 1596px fits the 2000 px iframe
+- Pass | page height 1950px with the assistant

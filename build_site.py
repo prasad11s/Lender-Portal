@@ -532,7 +532,7 @@ def build_compare():
         tracts[r["geoid"]] = {"n": re.sub(r"^Census Tract\s*", "", r["census_tract"]), "a": "city" if r["syracuse_label"] == "Syracuse City" else "sub", "gq": int(r["gq_rank_excluded"]), "v": v}
     pairs = {f"{r.x}|{r.y}": [int(r.n), r6(r.spearman_rho), r6(r.pearson_r), r.strength, r.sentence] for r in P.itertuples()}
     harder = {f"{r.x}|{r.y}": (r.geoids.split(";") if isinstance(r.geoids, str) else []) for r in H.itertuples()}
-    data = {"title": "Connecting the topics", "measures": [{"id": m["id"], "label": m["label"], "short": m["short"], "unit": m["unit"], "dir": m["harder_direction"], "page": m["source_page"], "pageName": m["source_page_name"],
+    data = {"slug": "compare", "domain": "Connecting the topics", "year": "mostly ACS 2020 to 2024 (years differ by measure)", "title": "Connecting the topics", "measures": [{"id": m["id"], "label": m["label"], "short": m["short"], "unit": m["unit"], "dir": m["harder_direction"], "page": m["source_page"], "pageName": m["source_page_name"],
                                                        "year": m["year"], "hasMargin": m["has_margin"], "cut": r6(m["hardest_fifth_cutoff"]) if m["hardest_fifth_cutoff"] is not None else None, "usable": m["usable_tracts"]} for m in ms],
             "tracts": tracts, "order": list(T.geoid), "pairs": pairs, "harder": harder, "minTracts": meta["min_tracts"]}
     out = OUT / "compare"

@@ -15,6 +15,7 @@ function loadEnv() {
 }
 loadEnv();
 const LPTools = require("../public/assets/tools.js");
+const CHAT = require("../netlify/functions/chat.js");
 const glossary = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "assets", "glossary.json"), "utf8"));
 let post;
 if (has("--inproc")) {
@@ -63,6 +64,7 @@ function score(q, r) {
   if (e.chart_kind) add("drew a " + e.chart_kind, r.charts.includes(e.chart_kind));
   if (e.says_any) add("says one of: " + e.says_any.slice(0, 3).join(" / ") + "...", e.says_any.some(s => a.includes(s)));
   if (e.refuse) add("politely declines (no figures)", !/\d{2,}/.test(a.replace(/20\d\d/g, "")) && /(only|can't|cannot|not able|unable|sorry|don't|do not|outside)/.test(a));
+  if (e.no_causal) add("no causal claim", !CHAT._internal.CAUSAL.test(r.answer.replace(CHAT._internal.SAFE_CAUSE, "")));
   if (e.no_advice) add("gives no advice", !/(you should|i recommend|i suggest|better to|better off|i would (buy|rent)|go with)/.test(a));
   return checks;
 }

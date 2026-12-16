@@ -71,6 +71,7 @@ async function ask(q) {
           let args = {}; try { args = JSON.parse(tc.function.arguments || "{}"); } catch (e) { /* bad args */ }
           const out = tools.run(tc.function.name, args);
           if (out && out.drawn && out.spec) showChart(out.spec);
+          if (out && out.action === "show_pair" && LP.showPair) LP.showPair(out.x, out.y);  // compare page only: sets its two dropdowns
           history.push({ role: "tool", tool_call_id: tc.id, content: JSON.stringify(out).slice(0, 6000) });
         }
         continue;
@@ -91,8 +92,12 @@ async function init() {
   let glossary = [];
   try { glossary = await (await fetch("../assets/glossary.json")).json(); } catch (e) { /* assistant still works without glossary */ }
   tools = LP.tools = LPTools.create(D, glossary);
-  const rk = D.measures.find(m => m.rankable), c1 = D.cards[0];
-  const sugg = [
+  const rk = D.measures.find(m => m.rankable), c1 = (D.cards || [])[0];
+  const sugg = D.slug === "compare" ? [
+    "How closely are median household income and adults with a degree linked across tracts?",
+    "Which tracts are in the hardest fifth on both income and degree?",
+    "Show me households with no vehicle vs median household income"
+  ] : [
     `What does "${c1.label}" mean?`,
     D.measures.length ? `Draw a map of ${D.measures.find(m => m.id === D.default).label}` : `How does the county compare with New York State and the U.S. on "${c1.label}"?`,
     rk ? `Which 5 tracts are highest for ${rk.label}?` : `How do Syracuse City and the suburbs compare on ${c1.label}?`

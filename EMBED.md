@@ -80,11 +80,11 @@ Each page is 725 px wide at its best, so the iframe is `width="100%"`; a height 
 ## Arts and Culture
 
 ```html
-<iframe src="https://<site>/arts-culture/" width="100%" height="1100" style="border:0" title="Arts and Culture dashboard" loading="lazy"></iframe>
+<iframe src="https://<site>/arts-culture/" width="100%" height="1700" style="border:0" title="Arts and Culture dashboard" loading="lazy"></iframe>
 ```
 
 ## Access to legal help
 
 ```html
-<iframe src="https://<site>/legal-services/" width="100%" height="3000" style="border:0" title="Access to legal help dashboard" loading="lazy"></iframe>
+<iframe src="https://<site>/legal-services/" width="100%" height="3600" style="border:0" title="Access to legal help dashboard" loading="lazy"></iframe>
 ```

@@ -1,11 +1,11 @@
 # Walkthrough, in plain words
 
 ## What this is
-Ten web pages, one per topic (Demographics, Income, Housing and so on). Each page looks like the Power BI page: four number cards, one or two charts, a map of the 142 census tracts, a "Find a tract" box, the highest and lowest 10 tracts, and short notes. At the bottom is a chat box, "Ask about this page".
+Thirteen topic pages (Demographics, Income, Housing and so on) and a Volunteering note page. Each page looks like the Power BI page: four number cards, one or two charts, a map of the 142 census tracts, a "Find a tract" box, the highest and lowest 10 tracts, and short notes. At the bottom is a chat box, "Ask about this page".
 
 ## The files, one by one
 - **build_site.py**: reads the final data in `3_data_final/` and writes everything the site needs. Run it again whenever the data changes. It only reads the data; it never changes it.
-- **template/page.template.html**: the one page layout. All ten pages come from it.
+- **template/page.template.html**: the one page layout. All thirteen topic pages come from it.
 - **public/** is the folder Netlify serves; everything below marked `assets/` or a page folder lives inside it.
 - **assets/page.js and page.css**: draw the cards, charts, map, tract search and ranking. The same code runs on every page; only each page's `data.json` differs.
 - **`<slug>/data.json`**: that page's numbers (cards, chart values, every tract's value and margin of error). **`<slug>/index.html`** is the small page that loads it.

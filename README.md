@@ -1,17 +1,17 @@
 # Lender Center dashboard site
 
-Ten dashboard pages (one per domain) for Onondaga County, each with an "Ask about this page" assistant. Plain HTML, CSS and JavaScript, hosted on Netlify. No Streamlit.
+Thirteen topic dashboard pages for Onondaga County, each with an "Ask about this page" assistant, plus one Volunteering note page. Plain HTML, CSS and JavaScript, hosted on Netlify. Staff guide: "Lender Portal Handover Guide.docx" in the handover folder.
 
 ```
 site/
   build_site.py            reads 3_data_final/ and writes every page
   template/page.template.html   the one page template
   public/                       everything Netlify serves (publish folder)
-  public/index.html             list of the 10 pages, so "/" works
+  public/index.html             list of the 14 pages, so "/" works
   public/assets/page.js, page.css   the page: cards, charts, map, ranking
   public/assets/tools.js, assistant.js   the assistant's tools and chat panel
   public/assets/tracts.geojson, glossary.json, summaries/*.docx   copied by build_site.py
-  public/<slug>/index.html, data.json   one folder per page (10 of them)
+  public/<slug>/index.html, data.json   one folder per page (13 built by build_site.py; volunteerism/ is written by hand)
   netlify/functions/chat.js     the only server code (holds the API key)
   netlify.toml, .env.example, DEPLOY.md, EMBED.md, WALKTHROUGH.md
   tests/                        Playwright checks, golden questions, runner
@@ -42,7 +42,8 @@ Open http://localhost:8080/demographics/ (or any other slug). The pages, charts 
 ```
 npm install
 npx playwright install chromium
-node tests/run_playwright.js      pages, area buttons vs the Power BI checklists, every tool; screenshots to _screenshots/
+node tests/run_playwright.js      the first 10 pages: area buttons vs the checklists, every tool; screenshots to _screenshots/
+node tests/run_playwright_new.js  Labor and Entrepreneurship, Arts and Culture, Access to legal help, Volunteering
 node tests/run_golden.js          20 questions through the function (needs netlify dev, a key and DAILY_LIMIT=100)
 ```
 
